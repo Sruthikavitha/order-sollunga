@@ -5,8 +5,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py .
+COPY main.py parser.py menu.json ./
 COPY static ./static
+COPY tests ./tests
 
 ENV DATA_DIR=/data
 EXPOSE 8000

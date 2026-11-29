@@ -1,0 +1,219 @@
+[
+  {
+    "id": "parotta",
+    "name": "Parotta",
+    "names": {
+      "tamil": "பரோட்டா",
+      "hindi": "परोटा",
+      "telugu": "పరాటా"
+    },
+    "spellings": [
+      "parotta",
+      "porotta",
+      "porota",
+      "barota",
+      "paratha",
+      "பரோட்டா",
+      "परोटा",
+      "पराठा",
+      "పరాటా"
+    ],
+    "price": 20
+  },
+  {
+    "id": "chicken_kuzhambu",
+    "name": "Chicken Kuzhambu",
+    "names": {
+      "tamil": "கோழி குழம்பு",
+      "hindi": "चिकन करी",
+      "telugu": "చికెన్ కూర"
+    },
+    "spellings": [
+      "chicken kuzhambu",
+      "chicken kulambu",
+      "kozhi kuzhambu",
+      "kozhi kulambu",
+      "kuzhambu",
+      "kolambu",
+      "kulambu",
+      "chicken curry",
+      "chicken gravy",
+      "கோழி குழம்பு",
+      "குழம்பு",
+      "चिकन करी",
+      "చికెన్ కూర",
+      "కోడి కూర"
+    ],
+    "price": 120
+  },
+  {
+    "id": "dosai",
+    "name": "Dosai",
+    "names": {
+      "tamil": "தோசை",
+      "hindi": "डोसा",
+      "telugu": "దోసె"
+    },
+    "spellings": [
+      "dosa",
+      "dosai",
+      "thosai",
+      "dosha",
+      "தோசை",
+      "डोसा",
+      "దోసె",
+      "దోశ"
+    ],
+    "price": 40
+  },
+  {
+    "id": "idli",
+    "name": "Idli",
+    "names": {
+      "tamil": "இட்லி",
+      "hindi": "इडली",
+      "telugu": "ఇడ్లీ"
+    },
+    "spellings": [
+      "idli",
+      "idly",
+      "இட்லி",
+      "इडली",
+      "ఇడ్లీ"
+    ],
+    "price": 30
+  },
+  {
+    "id": "pongal",
+    "name": "Pongal",
+    "names": {
+      "tamil": "பொங்கல்",
+      "hindi": "पोंगल",
+      "telugu": "పొంగలి"
+    },
+    "spellings": [
+      "pongal",
+      "ven pongal",
+      "பொங்கல்",
+      "पोंगल",
+      "పొంగలి"
+    ],
+    "price": 50
+  },
+  {
+    "id": "meals",
+    "name": "Meals",
+    "names": {
+      "tamil": "சாப்பாடு",
+      "hindi": "भोजन",
+      "telugu": "భోజనం"
+    },
+    "spellings": [
+      "meals",
+      "meal",
+      "saapadu",
+      "sappadu",
+      "thali",
+      "bhojan",
+      "சாப்பாடு",
+      "भोजन",
+      "भोजन थाली",
+      "భోజనం"
+    ],
+    "price": 100
+  },
+  {
+    "id": "biryani",
+    "name": "Biryani",
+    "names": {
+      "tamil": "பிரியாணி",
+      "hindi": "बिरयानी",
+      "telugu": "బిర్యానీ"
+    },
+    "spellings": [
+      "biryani",
+      "biriyani",
+      "briyani",
+      "பிரியாணி",
+      "बिरयानी",
+      "బిర్యానీ"
+    ],
+    "price": 180
+  },
+  {
+    "id": "chicken_65",
+    "name": "Chicken 65",
+    "names": {
+      "tamil": "சிக்கன் 65",
+      "hindi": "चिकन 65",
+      "telugu": "చికెన్ 65"
+    },
+    "spellings": [
+      "chicken 65",
+      "சிக்கன் 65",
+      "चिकन 65",
+      "చికెన్ 65"
+    ],
+    "price": 140
+  },
+  {
+    "id": "egg_dosai",
+    "name": "Egg Dosai",
+    "names": {
+      "tamil": "முட்டை தோசை",
+      "hindi": "अंडा डोसा",
+      "telugu": "గుడ్డు దోసె"
+    },
+    "spellings": [
+      "egg dosa",
+      "egg dosai",
+      "egg thosai",
+      "muttai dosai",
+      "mutta dosai",
+      "anda dosa",
+      "guddu dosa",
+      "முட்டை தோசை",
+      "अंडा डोसा",
+      "గుడ్డు దోసె"
+    ],
+    "price": 70
+  },
+  {
+    "id": "tea",
+    "name": "Tea",
+    "names": {
+      "tamil": "தேநீர்",
+      "hindi": "चाय",
+      "telugu": "టీ"
+    },
+    "spellings": [
+      "tea",
+      "chai",
+      "தேநீர்",
+      "டீ",
+      "चाय",
+      "టీ"
+    ],
+    "price": 15
+  },
+  {
+    "id": "coffee",
+    "name": "Coffee",
+    "names": {
+      "tamil": "காபி",
+      "hindi": "कॉफ़ी",
+      "telugu": "కాఫీ"
+    },
+    "spellings": [
+      "coffee",
+      "filter coffee",
+      "kaapi",
+      "kapi",
+      "காபி",
+      "कॉफ़ी",
+      "कॉफी",
+      "కాఫీ"
+    ],
+    "price": 20
+  }
+]
