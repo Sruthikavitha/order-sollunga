@@ -406,7 +406,7 @@
       (() => {
         const screen = document.getElementById("screen");
         const stateLabel = document.getElementById("state-label");
-        const tableNumber = document.getElementById("table-number");
+        const tableNumberElement = document.getElementById("table-number");
         const micButton = document.getElementById("mic-button");
         const transcriptElement = document.getElementById("transcript");
         const orderList = document.getElementById("order-list");
@@ -426,14 +426,18 @@
         let recognition = null;
         let currentState = "ready";
         let pendingOrder = null;
+        let pendingOrderStartedAt = null;
+        let submittingOrder = false;
         let rawTranscript = "";
         let lastAlternatives = [];
         let recognitionLanguage = "";
+        let failedAttempts = 0;
         const debugEnabled = new URLSearchParams(window.location.search).get("debug") === "1";
         debugLine.hidden = !debugEnabled;
 
         const tableMatch = window.location.pathname.match(/\/table\/(\d+)\/?$/);
-        tableNumber.textContent = tableMatch ? `Table ${tableMatch[1]}` : "Table";
+        const tableNo = tableMatch ? Number(tableMatch[1]) : null;
+        tableNumberElement.textContent = tableMatch ? `Table ${tableMatch[1]}` : "Table";
 
         function setState(state) {
           currentState = state;
@@ -457,10 +461,11 @@
           noButton.hidden = order.items.length === 0;
         }
 
-        function speak(text) {
+        function speak(text, onEnd) {
           if (!("speechSynthesis" in window)) {
             setState("ready");
             feedback.textContent = "Read-aloud is not available in this browser.";
+            if (onEnd) onEnd();
             return;
           }
 
@@ -469,39 +474,145 @@
           utterance.lang = selectedLanguage === "auto"
             ? (navigator.language || "en-IN")
             : selectedLanguage;
-          utterance.onend = () => setState("ready");
+          utterance.onend = () => {
+            setState("ready");
+            if (onEnd) onEnd();
+          };
           utterance.onerror = () => {
             setState("ready");
-            feedback.textContent = "The order could not be read aloud. You can still confirm it below.";
+            feedback.textContent = "The response could not be read aloud.";
+            if (onEnd) onEnd();
           };
           setState("speaking");
           window.speechSynthesis.speak(utterance);
         }
 
-        function confirmOrder(confirmed) {
+        function resetOrderScreen() {
+          pendingOrder = null;
+          pendingOrderStartedAt = null;
+          submittingOrder = false;
+          failedAttempts = 0;
+          orderList.replaceChildren();
+          yesButton.hidden = true;
+          noButton.hidden = true;
+          yesButton.disabled = false;
+          noButton.disabled = false;
+          setTranscript("");
+          feedback.textContent = "";
+        }
+
+        async function postTableAction(path) {
+          if (tableNo === null) throw new Error("The table number is missing.");
+          const response = await fetch(path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ table: tableNo }),
+          });
+          if (!response.ok) throw new Error(`Request failed (${response.status}).`);
+          return response.json();
+        }
+
+        async function confirmOrder(confirmed) {
+          if (submittingOrder) return;
           if (!pendingOrder) {
             feedback.textContent = "There is no order waiting for confirmation.";
             return;
           }
 
-          yesButton.hidden = true;
-          noButton.hidden = true;
           if (confirmed) {
-            pendingOrder = null;
-            feedback.textContent = "Order confirmed.";
-            speak("Order confirmed. Thank you.");
+            submittingOrder = true;
+            yesButton.disabled = true;
+            noButton.disabled = true;
+            setState("thinking");
+            try {
+              if (tableNo === null) throw new Error("The table number is missing.");
+              const response = await fetch("/api/orders", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  table: tableNo,
+                  started_at: pendingOrderStartedAt,
+                  items: pendingOrder.items.map(({ dish, quantity, changes }) => ({
+                    dish,
+                    quantity,
+                    changes,
+                  })),
+                }),
+              });
+              if (!response.ok) throw new Error(`Order could not be sent (${response.status}).`);
+              await response.json();
+              pendingOrder = null;
+              submittingOrder = false;
+              yesButton.hidden = true;
+              noButton.hidden = true;
+              failedAttempts = 0;
+              feedback.textContent = "Order sent. Thank you.";
+              speak("Order sent. Thank you.", resetOrderScreen);
+            } catch (error) {
+              submittingOrder = false;
+              yesButton.disabled = false;
+              noButton.disabled = false;
+              setState("ready");
+              feedback.textContent = error instanceof Error
+                ? error.message
+                : "Order could not be sent. Please try again.";
+            }
           } else {
             pendingOrder = null;
+            pendingOrderStartedAt = null;
+            failedAttempts = 0;
+            yesButton.hidden = true;
+            noButton.hidden = true;
+            yesButton.disabled = false;
+            noButton.disabled = false;
             orderList.replaceChildren();
             feedback.textContent = "Order not confirmed. Press and hold to try again.";
-            speak("Okay. Please tell me your order again.");
+            speak("Okay. Please tell me your order again.", resetOrderScreen);
+          }
+        }
+
+        async function registerFailedAttempt(message) {
+          failedAttempts += 1;
+          setState("ready");
+          feedback.textContent = message;
+          if (failedAttempts < 2) return;
+
+          failedAttempts = 0;
+          setState("thinking");
+          try {
+            await postTableAction("/api/waiter");
+            feedback.textContent = "Calling the waiter.";
+            speak("Calling the waiter.");
+          } catch (error) {
+            feedback.textContent = error instanceof Error
+              ? `Could not call the waiter: ${error.message}`
+              : "Could not call the waiter. Please try again.";
+          }
+        }
+
+        async function requestBill() {
+          setState("thinking");
+          try {
+            await postTableAction("/api/bill");
+            pendingOrder = null;
+            pendingOrderStartedAt = null;
+            failedAttempts = 0;
+            yesButton.hidden = true;
+            noButton.hidden = true;
+            orderList.replaceChildren();
+            feedback.textContent = "The cashier is coming.";
+            speak("The cashier is coming.", resetOrderScreen);
+          } catch (error) {
+            setState("ready");
+            feedback.textContent = error instanceof Error
+              ? error.message
+              : "The bill request could not be sent.";
           }
         }
 
         async function parseTranscript(text, alternatives, language) {
           if (!text.trim()) {
-            setState("ready");
-            feedback.textContent = "I didn't hear anything. Press and hold to try again.";
+            await registerFailedAttempt("I didn't hear anything. Press and hold to try again.");
             return;
           }
 
@@ -522,27 +633,36 @@
               debugLine.textContent = `Language: ${language} | Alternatives: ${JSON.stringify(alternatives)} | Parse: ${JSON.stringify(result)}`;
             }
 
+            if (result.intent === "bill") {
+              await requestBill();
+              return;
+            }
+
             if (result.intent === "confirm" || result.intent === "reject") {
               if (!pendingOrder) {
                 setState("ready");
                 feedback.textContent = "There is no order waiting for confirmation.";
                 return;
               }
-              confirmOrder(result.intent === "confirm");
+              await confirmOrder(result.intent === "confirm");
               return;
             }
 
-            pendingOrder = result.items.length ? result : null;
             showOrder(result);
             if (!result.items.length) {
-              setState("ready");
+              pendingOrder = null;
+              pendingOrderStartedAt = null;
               const details = [...result.suggestions.map((item) => item.dish), ...result.unknown];
-              feedback.textContent = details.length
+              const message = details.length
                 ? `I couldn't find those items: ${details.join(", ")}. Please try again.`
                 : "I couldn't find any menu items. Please try again.";
+              await registerFailedAttempt(message);
               return;
             }
 
+            if (!pendingOrder) pendingOrderStartedAt = new Date().toISOString();
+            pendingOrder = result;
+            failedAttempts = 0;
             const itemNames = result.items.map((item) => `${item.quantity} ${item.dish.toLowerCase()}`);
             const changes = [...new Set(result.items.flatMap((item) => item.changes))];
             const spokenOrder = [...itemNames, ...changes].join(", ");
@@ -604,10 +724,15 @@
             setTranscript(rawTranscript);
           };
           recognition.onerror = (event) => {
-            setState("ready");
-            feedback.textContent = event.error === "not-allowed"
+            const message = event.error === "not-allowed"
               ? "Allow microphone access in your browser to place an order."
               : `Speech recognition failed: ${event.error}. Please try again.`;
+            if (event.error === "not-allowed") {
+              setState("ready");
+              feedback.textContent = message;
+            } else {
+              void registerFailedAttempt(message);
+            }
           };
           recognition.onend = () => {
             recognition = null;
@@ -656,8 +781,8 @@
           if (event.key === " " || event.key === "Enter") stopListening();
         });
         micButton.addEventListener("blur", stopListening);
-        yesButton.addEventListener("click", () => confirmOrder(true));
-        noButton.addEventListener("click", () => confirmOrder(false));
+        yesButton.addEventListener("click", () => { void confirmOrder(true); });
+        noButton.addEventListener("click", () => { void confirmOrder(false); });
 
         for (const button of languageButtons) {
           button.setAttribute("aria-label", `Use ${languageNames[button.dataset.language]}`);

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111318">
+    <title>Kitchen | Order Sollunga</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111318;
+        color: #f7f7f8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        max-width: 1160px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 28px clamp(16px, 4vw, 40px);
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        line-height: 1;
+      }
+
+      .connection {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        color: #b6bbc6;
+        font-size: 1rem;
+        font-weight: 650;
+      }
+
+      .connection::before {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e8ad53;
+        content: "";
+      }
+
+      .connection[data-connected="true"]::before {
+        background: #52d58a;
+      }
+
+      .alerts,
+      .tickets {
+        display: grid;
+        gap: 14px;
+      }
+
+      .alerts:empty {
+        display: none;
+      }
+
+      .alert {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 20px;
+        border: 2px solid #ffbd52;
+        border-radius: 14px;
+        background: #412d12;
+        color: #ffe4b2;
+        font-size: clamp(1.2rem, 3vw, 1.65rem);
+        font-weight: 800;
+      }
+
+      .alert[data-type="waiter"] {
+        border-color: #ff6b72;
+        background: #411c21;
+        color: #ffd1d3;
+      }
+
+      .alert button,
+      .ticket button {
+        min-height: 46px;
+        padding: 9px 16px;
+        border: 1px solid #626673;
+        border-radius: 10px;
+        background: #252831;
+        color: #fff;
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 750;
+        cursor: pointer;
+      }
+
+      .ticket {
+        padding: clamp(18px, 3vw, 28px);
+        border: 1px solid #373b45;
+        border-left: 7px solid #58d894;
+        border-radius: 16px;
+        background: #1b1e25;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+      }
+
+      .ticket-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: 1px solid #393d47;
+        padding-bottom: 14px;
+      }
+
+      .ticket h2 {
+        margin: 0;
+        font-size: clamp(1.6rem, 4vw, 2.2rem);
+      }
+
+      .ticket time {
+        color: #b6bbc6;
+        font-size: 1rem;
+        font-weight: 650;
+      }
+
+      .ticket-items {
+        display: grid;
+        gap: 9px;
+        margin: 18px 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .ticket-items li {
+        font-size: clamp(1.2rem, 3vw, 1.65rem);
+        font-weight: 700;
+        line-height: 1.3;
+      }
+
+      .changes {
+        display: block;
+        margin-left: 1.8em;
+        color: #ffc96e;
+        font-size: 0.9em;
+        font-weight: 600;
+      }
+
+      .ticket-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      .ticket .done {
+        border-color: #45bd7b;
+        background: #256c49;
+      }
+
+      .empty,
+      .error {
+        padding: 36px 16px;
+        color: #b6bbc6;
+        font-size: 1.3rem;
+        text-align: center;
+      }
+
+      .error {
+        color: #ff9a9f;
+      }
+
+      @media (max-width: 520px) {
+        header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .ticket-header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 5px;
+        }
+
+        .alert {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+
+      @media print {
+        :root,
+        body {
+          background: #fff;
+          color: #111;
+        }
+
+        body {
+          max-width: none;
+          padding: 0;
+        }
+
+        body > header,
+        .alerts,
+        .ticket-actions,
+        .connection,
+        .empty,
+        .error {
+          display: none !important;
+        }
+
+        .ticket {
+          display: none !important;
+          border: 1px solid #777;
+          background: #fff;
+          box-shadow: none;
+          color: #111;
+          break-inside: avoid;
+        }
+
+        .ticket.print-target {
+          display: block !important;
+        }
+
+        .ticket h2,
+        .ticket time,
+        .ticket-items li {
+          color: #111;
+        }
+
+        .changes {
+          color: #333;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Kitchen tickets</h1>
+      <div class="connection" id="connection" data-connected="false" aria-live="polite">
+        Connecting
+      </div>
+    </header>
+    <section class="alerts" id="alerts" aria-live="assertive" aria-label="Table requests"></section>
+    <p class="error" id="error" role="alert" hidden></p>
+    <main class="tickets" id="tickets" aria-live="polite"></main>
+
+    <script>
+      (() => {
+        const ticketsElement = document.getElementById("tickets");
+        const alertsElement = document.getElementById("alerts");
+        const connectionElement = document.getElementById("connection");
+        const errorElement = document.getElementById("error");
+        const tickets = new Map();
+        const completedTicketIds = new Set();
+        let socket = null;
+        let socketRevision = 0;
+        let alertSequence = 0;
+
+        function setConnection(connected, message) {
+          connectionElement.dataset.connected = String(connected);
+          connectionElement.textContent = message;
+        }
+
+        function showError(message) {
+          errorElement.textContent = message;
+          errorElement.hidden = false;
+        }
+
+        function formatTime(value) {
+          const date = new Date(value);
+          return Number.isNaN(date.getTime())
+            ? "Time unavailable"
+            : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function renderTickets() {
+          ticketsElement.replaceChildren();
+          const sorted = [...tickets.values()].sort((left, right) => right.id - left.id);
+          if (!sorted.length) {
+            const empty = document.createElement("p");
+            empty.className = "empty";
+            empty.textContent = "No open tickets.";
+            ticketsElement.append(empty);
+            return;
+          }
+
+          for (const ticket of sorted) {
+            const article = document.createElement("article");
+            article.className = "ticket";
+            article.dataset.ticketId = String(ticket.id);
+
+            const heading = document.createElement("div");
+            heading.className = "ticket-header";
+            const table = document.createElement("h2");
+            table.textContent = `Table ${ticket.table}`;
+            const time = document.createElement("time");
+            time.dateTime = ticket.started_at;
+            time.textContent = formatTime(ticket.started_at);
+            heading.append(table, time);
+
+            const list = document.createElement("ul");
+            list.className = "ticket-items";
+            for (const item of ticket.items) {
+              const row = document.createElement("li");
+              row.textContent = `${item.quantity} × ${item.dish}`;
+              if (item.changes.length) {
+                const changes = document.createElement("span");
+                changes.className = "changes";
+                changes.textContent = item.changes.join(", ");
+                row.append(changes);
+              }
+              list.append(row);
+            }
+
+            const actions = document.createElement("div");
+            actions.className = "ticket-actions";
+            const print = document.createElement("button");
+            print.type = "button";
+            print.textContent = "Print";
+            print.addEventListener("click", () => {
+              article.classList.add("print-target");
+              window.print();
+            });
+            const done = document.createElement("button");
+            done.className = "done";
+            done.type = "button";
+            done.textContent = "Done";
+            done.addEventListener("click", () => { void markDone(ticket.id); });
+            actions.append(print, done);
+
+            article.append(heading, list, actions);
+            ticketsElement.append(article);
+          }
+        }
+
+        function addTicket(ticket) {
+          if (ticket.status !== "new" || completedTicketIds.has(ticket.id)) return;
+          tickets.set(ticket.id, ticket);
+          renderTickets();
+        }
+
+        function addAlert(type, table) {
+          alertSequence += 1;
+          const alert = document.createElement("article");
+          alert.className = "alert";
+          alert.dataset.type = type;
+          const message = document.createElement("span");
+          message.textContent = type === "bill"
+            ? `Table ${table} requested the bill`
+            : `Table ${table} is calling the waiter`;
+          const dismiss = document.createElement("button");
+          dismiss.type = "button";
+          dismiss.textContent = "Dismiss";
+          dismiss.addEventListener("click", () => alert.remove());
+          alert.dataset.alertId = String(alertSequence);
+          alert.append(message, dismiss);
+          alertsElement.prepend(alert);
+        }
+
+        function handleMessage(message) {
+          socketRevision += 1;
+          if (message.type === "order") {
+            addTicket(message);
+          } else if (message.type === "order_done") {
+            completedTicketIds.add(message.id);
+            tickets.delete(message.id);
+            renderTickets();
+          } else if (message.type === "bill" || message.type === "waiter") {
+            addAlert(message.type, message.table);
+          }
+        }
+
+        async function loadOrders() {
+          const revisionAtStart = socketRevision;
+          try {
+            const response = await fetch("/api/orders?status=new");
+            if (!response.ok) throw new Error(`Ticket refresh failed (${response.status}).`);
+            const openTickets = await response.json();
+            if (revisionAtStart === socketRevision) tickets.clear();
+            for (const ticket of openTickets) addTicket(ticket);
+            renderTickets();
+            errorElement.hidden = true;
+          } catch (error) {
+            showError(error instanceof Error ? error.message : "Could not load kitchen tickets.");
+          }
+        }
+
+        async function markDone(id) {
+          try {
+            const response = await fetch(`/api/orders/${id}/done`, { method: "POST" });
+            if (!response.ok) throw new Error(`Ticket could not be completed (${response.status}).`);
+            const ticket = await response.json();
+            completedTicketIds.add(id);
+            tickets.delete(id);
+            renderTickets();
+            errorElement.hidden = true;
+            return ticket;
+          } catch (error) {
+            showError(error instanceof Error ? error.message : "Ticket could not be completed.");
+          }
+        }
+
+        function connectSocket() {
+          if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+            return;
+          }
+
+          const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+          socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
+          setConnection(false, "Connecting");
+          socket.onopen = () => {
+            setConnection(true, "Live");
+            void loadOrders();
+          };
+          socket.onmessage = (event) => {
+            try {
+              handleMessage(JSON.parse(event.data));
+            } catch (error) {
+              showError(error instanceof Error ? `Invalid kitchen update: ${error.message}` : "Invalid kitchen update.");
+            }
+          };
+          socket.onerror = () => socket.close();
+          socket.onclose = () => {
+            setConnection(false, "Reconnecting");
+            window.setTimeout(connectSocket, 2000);
+          };
+        }
+
+        window.addEventListener("afterprint", () => {
+          document.querySelectorAll(".ticket.print-target").forEach((ticket) => {
+            ticket.classList.remove("print-target");
+          });
+        });
+        connectSocket();
+        void loadOrders();
+      })();
+    </script>
+  </body>
+</html>
