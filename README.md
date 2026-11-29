@@ -10,8 +10,8 @@ Run the app with Docker Compose:
 docker compose up
 ```
 
-Then open [http://localhost:8000](http://localhost:8000). The table pages are available at `/table/{n}`, with additional placeholder pages at `/kitchen` and `/owner`.
+Then open [http://localhost:8000](http://localhost:8000). The voice-order screen is available at `/table/{n}`. It uses the browser's Web Speech APIs and sends recognized speech to `POST /api/parse`. The kitchen and owner pages remain placeholders.
 
 ## Known limitations
 
-The pages and WebSocket endpoint are placeholders; the rule-based parser and menu are not yet connected to an ordering workflow or database-backed application data, and there is no live update broadcasting. No `.env` file, API keys, or external AI services are required.
+Orders are parsed and confirmed on the table screen but are not persisted or sent to a kitchen, and there is no live update broadcasting. Speech recognition availability and language support depend on the browser. No `.env` file, API keys, or external AI services are required.

@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101114">
+    <title>Order Sollunga | Table</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #101114;
+        color: #fff;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        min-height: 100vh;
+        min-height: 100svh;
+        background:
+          radial-gradient(ellipse at 50% 46%, #23242a 0, #15161a 42%, #101114 76%);
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      .screen {
+        --state-color: #53d68a;
+        --state-glow: rgb(83 214 138 / 28%);
+        width: min(100%, 520px);
+        height: 100vh;
+        height: 100svh;
+        min-height: 0;
+        margin: 0 auto;
+        padding: max(14px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom));
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .screen[data-state="listening"] {
+        --state-color: #ff626b;
+        --state-glow: rgb(255 98 107 / 30%);
+      }
+
+      .screen[data-state="thinking"] {
+        --state-color: #ffd166;
+        --state-glow: rgb(255 209 102 / 30%);
+      }
+
+      .screen[data-state="speaking"] {
+        --state-color: #69aaff;
+        --state-glow: rgb(105 170 255 / 30%);
+      }
+
+      header {
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+      }
+
+      .table-number {
+        margin: 0;
+        color: #c7c8ce;
+        font-size: 0.9rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .languages {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .language {
+        min-height: 42px;
+        padding: 6px 4px;
+        border: 1px solid #41434b;
+        border-radius: 999px;
+        background: #1c1d22;
+        color: #d3d4d9;
+        font-size: clamp(0.82rem, 3.8vw, 1rem);
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .language[aria-pressed="true"] {
+        border-color: #fff;
+        background: #fff;
+        color: #111216;
+      }
+
+      main {
+        min-height: 0;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .voice-control {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(8px, 2vh, 18px);
+      }
+
+      .mic-halo {
+        position: relative;
+        width: min(68vw, 300px, 38vh);
+        width: min(68vw, 300px, 38svh);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        isolation: isolate;
+      }
+
+      .mic-halo::before,
+      .mic-halo::after {
+        position: absolute;
+        z-index: -1;
+        inset: 4%;
+        border: 2px solid var(--state-color);
+        border-radius: 50%;
+        content: "";
+        opacity: 0.44;
+        animation: pulse 2.4s ease-out infinite;
+      }
+
+      .mic-halo::after {
+        animation-delay: 1.2s;
+      }
+
+      .screen[data-state="listening"] .mic-halo::before,
+      .screen[data-state="listening"] .mic-halo::after {
+        animation-duration: 1.15s;
+      }
+
+      .screen[data-state="thinking"] .mic-halo::before,
+      .screen[data-state="thinking"] .mic-halo::after {
+        animation-name: think;
+        animation-duration: 1.3s;
+      }
+
+      .screen[data-state="speaking"] .mic-halo::before,
+      .screen[data-state="speaking"] .mic-halo::after {
+        animation-name: speak;
+        animation-duration: 0.75s;
+      }
+
+      @keyframes pulse {
+        from {
+          transform: scale(0.78);
+          opacity: 0.65;
+        }
+        to {
+          transform: scale(1.42);
+          opacity: 0;
+        }
+      }
+
+      @keyframes think {
+        0%, 100% {
+          transform: scale(0.86);
+          opacity: 0.2;
+        }
+        50% {
+          transform: scale(1.1);
+          opacity: 0.8;
+        }
+      }
+
+      @keyframes speak {
+        from {
+          transform: scale(0.88);
+          opacity: 0.75;
+        }
+        to {
+          transform: scale(1.32);
+          opacity: 0;
+        }
+      }
+
+      .mic-button {
+        width: 74%;
+        height: 74%;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: var(--state-color);
+        box-shadow: 0 0 44px var(--state-glow), inset 0 -8px 0 rgb(0 0 0 / 14%);
+        color: #101114;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+      }
+
+      .mic-button:active {
+        transform: scale(0.96);
+      }
+
+      .mic-button:focus-visible,
+      .language:focus-visible,
+      .decision:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 4px;
+      }
+
+      .mic-button svg {
+        width: 38%;
+        height: 38%;
+        fill: currentColor;
+      }
+
+      .state-label {
+        margin: 0;
+        color: var(--state-color);
+        font-size: clamp(1.45rem, 7vw, 2rem);
+        font-weight: 850;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .details {
+        max-height: 23vh;
+        overflow: hidden;
+        text-align: center;
+      }
+
+      .transcript {
+        min-height: 1.55em;
+        margin: 0 0 6px;
+        color: #fff;
+        font-size: clamp(1.35rem, 6vw, 2rem);
+        font-weight: 700;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+
+      .order-list {
+        display: grid;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .order-list li {
+        color: #e8e9ed;
+        font-size: clamp(1rem, 4.7vw, 1.35rem);
+        font-weight: 650;
+        line-height: 1.22;
+      }
+
+      .feedback {
+        margin: 4px 0 0;
+        color: #c7c8ce;
+        font-size: clamp(0.9rem, 4vw, 1.1rem);
+        line-height: 1.2;
+      }
+
+      .decisions {
+        min-height: 60px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .decision {
+        min-height: 58px;
+        border: 0;
+        border-radius: 16px;
+        font-size: clamp(1.25rem, 5vw, 1.6rem);
+        font-weight: 850;
+        cursor: pointer;
+      }
+
+      .decision[hidden] {
+        display: none;
+      }
+
+      .decision-yes {
+        background: #53d68a;
+        color: #101114;
+      }
+
+      .decision-no {
+        border: 1px solid #63656d;
+        background: #27282e;
+        color: #fff;
+      }
+
+      @media (max-height: 700px) {
+        .screen {
+          padding-top: max(8px, env(safe-area-inset-top));
+          padding-bottom: max(8px, env(safe-area-inset-bottom));
+          gap: 4px;
+        }
+
+        header {
+          gap: 6px;
+        }
+
+        .language {
+          min-height: 36px;
+        }
+
+        .mic-halo {
+          width: min(58vw, 240px, 34svh);
+        }
+
+        .details {
+          max-height: 19vh;
+        }
+
+        .decision,
+        .decisions {
+          min-height: 48px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="screen" id="screen" data-state="ready">
+      <header>
+        <p class="table-number" id="table-number"></p>
+        <nav class="languages" aria-label="Speech language">
+          <button class="language" type="button" data-language="ta-IN" aria-pressed="true">தமிழ்</button>
+          <button class="language" type="button" data-language="hi-IN" aria-pressed="false">हिन्दी</button>
+          <button class="language" type="button" data-language="te-IN" aria-pressed="false">తెలుగు</button>
+          <button class="language" type="button" data-language="auto" aria-pressed="false">Auto</button>
+        </nav>
+      </header>
+
+      <main>
+        <section class="voice-control" aria-label="Voice order">
+          <div class="mic-halo">
+            <button class="mic-button" id="mic-button" type="button" aria-label="Press and hold to speak">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V21h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-3.07A7 7 0 0 1 5 11a1 1 0 1 1 2 0 5 5 0 0 0 10 0Z"/>
+              </svg>
+            </button>
+          </div>
+          <p class="state-label" id="state-label" aria-live="polite">Ready</p>
+        </section>
+
+        <section class="details" aria-live="polite">
+          <p class="transcript" id="transcript"></p>
+          <ul class="order-list" id="order-list"></ul>
+          <p class="feedback" id="feedback"></p>
+        </section>
+
+        <div class="decisions" aria-label="Confirm order">
+          <button class="decision decision-yes" id="yes-button" type="button" hidden>YES</button>
+          <button class="decision decision-no" id="no-button" type="button" hidden>NO</button>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        const screen = document.getElementById("screen");
+        const stateLabel = document.getElementById("state-label");
+        const tableNumber = document.getElementById("table-number");
+        const micButton = document.getElementById("mic-button");
+        const transcriptElement = document.getElementById("transcript");
+        const orderList = document.getElementById("order-list");
+        const feedback = document.getElementById("feedback");
+        const yesButton = document.getElementById("yes-button");
+        const noButton = document.getElementById("no-button");
+        const languageButtons = document.querySelectorAll(".language");
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const languageNames = {
+          "ta-IN": "Tamil",
+          "hi-IN": "Hindi",
+          "te-IN": "Telugu",
+          auto: "Auto",
+        };
+        let selectedLanguage = "ta-IN";
+        let recognition = null;
+        let currentState = "ready";
+        let pendingOrder = null;
+        let finalTranscript = "";
+        let interimTranscript = "";
+
+        const tableMatch = window.location.pathname.match(/\/table\/(\d+)\/?$/);
+        tableNumber.textContent = tableMatch ? `Table ${tableMatch[1]}` : "Table";
+
+        function setState(state) {
+          currentState = state;
+          screen.dataset.state = state;
+          stateLabel.textContent = state[0].toUpperCase() + state.slice(1);
+        }
+
+        function setTranscript(text) {
+          transcriptElement.textContent = text;
+        }
+
+        function showOrder(order) {
+          orderList.replaceChildren();
+          for (const item of order.items) {
+            const row = document.createElement("li");
+            const changes = item.changes.length ? ` · ${item.changes.join(", ")}` : "";
+            row.textContent = `${item.quantity} × ${item.dish}${changes}`;
+            orderList.append(row);
+          }
+          yesButton.hidden = order.items.length === 0;
+          noButton.hidden = order.items.length === 0;
+        }
+
+        function speak(text) {
+          if (!("speechSynthesis" in window)) {
+            setState("ready");
+            feedback.textContent = "Read-aloud is not available in this browser.";
+            return;
+          }
+
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = selectedLanguage === "auto"
+            ? (navigator.language || "en-IN")
+            : selectedLanguage;
+          utterance.onend = () => setState("ready");
+          utterance.onerror = () => {
+            setState("ready");
+            feedback.textContent = "The order could not be read aloud. You can still confirm it below.";
+          };
+          setState("speaking");
+          window.speechSynthesis.speak(utterance);
+        }
+
+        function confirmOrder(confirmed) {
+          if (!pendingOrder) {
+            feedback.textContent = "There is no order waiting for confirmation.";
+            return;
+          }
+
+          yesButton.hidden = true;
+          noButton.hidden = true;
+          if (confirmed) {
+            pendingOrder = null;
+            feedback.textContent = "Order confirmed.";
+            speak("Order confirmed. Thank you.");
+          } else {
+            pendingOrder = null;
+            orderList.replaceChildren();
+            feedback.textContent = "Order not confirmed. Press and hold to try again.";
+            speak("Okay. Please tell me your order again.");
+          }
+        }
+
+        async function parseTranscript(text) {
+          if (!text.trim()) {
+            setState("ready");
+            feedback.textContent = "I didn't hear anything. Press and hold to try again.";
+            return;
+          }
+
+          setTranscript(text);
+          feedback.textContent = "";
+          setState("thinking");
+          try {
+            const response = await fetch("/api/parse", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ transcript: text }),
+            });
+            if (!response.ok) {
+              throw new Error(`Order parsing failed (${response.status}).`);
+            }
+            const result = await response.json();
+
+            if (result.intent === "confirm" || result.intent === "reject") {
+              if (!pendingOrder) {
+                setState("ready");
+                feedback.textContent = "There is no order waiting for confirmation.";
+                return;
+              }
+              confirmOrder(result.intent === "confirm");
+              return;
+            }
+
+            pendingOrder = result.items.length ? result : null;
+            showOrder(result);
+            if (!result.items.length) {
+              setState("ready");
+              const details = [...result.suggestions.map((item) => item.dish), ...result.unknown];
+              feedback.textContent = details.length
+                ? `I couldn't find those items: ${details.join(", ")}. Please try again.`
+                : "I couldn't find any menu items. Please try again.";
+              return;
+            }
+
+            const itemNames = result.items.map((item) => `${item.quantity} ${item.dish.toLowerCase()}`);
+            const changes = [...new Set(result.items.flatMap((item) => item.changes))];
+            const spokenOrder = [...itemNames, ...changes].join(", ");
+            speak(`${spokenOrder}. Correct?`);
+          } catch (error) {
+            setState("ready");
+            feedback.textContent = error instanceof Error
+              ? error.message
+              : "The order could not be parsed. Please try again.";
+          }
+        }
+
+        function startListening() {
+          if (currentState !== "ready") return;
+          if (!SpeechRecognition) {
+            feedback.textContent = "Speech recognition is not available. Try a supported browser.";
+            return;
+          }
+
+          window.speechSynthesis?.cancel();
+          finalTranscript = "";
+          interimTranscript = "";
+          setTranscript("");
+          feedback.textContent = "";
+          recognition = new SpeechRecognition();
+          recognition.continuous = false;
+          recognition.interimResults = true;
+          if (selectedLanguage !== "auto") recognition.lang = selectedLanguage;
+
+          recognition.onresult = (event) => {
+            finalTranscript = "";
+            interimTranscript = "";
+            for (let index = 0; index < event.results.length; index += 1) {
+              const phrase = event.results[index][0].transcript;
+              if (event.results[index].isFinal) finalTranscript += phrase;
+              else interimTranscript += phrase;
+            }
+            setTranscript(`${finalTranscript} ${interimTranscript}`.trim());
+          };
+          recognition.onerror = (event) => {
+            setState("ready");
+            feedback.textContent = event.error === "not-allowed"
+              ? "Allow microphone access in your browser to place an order."
+              : `Speech recognition failed: ${event.error}. Please try again.`;
+          };
+          recognition.onend = () => {
+            const text = `${finalTranscript} ${interimTranscript}`.trim();
+            recognition = null;
+            if (currentState === "listening") void parseTranscript(text);
+          };
+
+          setState("listening");
+          try {
+            recognition.start();
+          } catch (error) {
+            recognition = null;
+            setState("ready");
+            feedback.textContent = error instanceof Error
+              ? `Could not start speech recognition: ${error.message}`
+              : "Could not start speech recognition. Please try again.";
+          }
+        }
+
+        function stopListening() {
+          if (currentState === "listening" && recognition) recognition.stop();
+        }
+
+        for (const button of languageButtons) {
+          button.addEventListener("click", () => {
+            selectedLanguage = button.dataset.language;
+            for (const option of languageButtons) {
+              option.setAttribute("aria-pressed", String(option === button));
+            }
+          });
+        }
+
+        micButton.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          micButton.setPointerCapture(event.pointerId);
+          startListening();
+        });
+        micButton.addEventListener("pointerup", stopListening);
+        micButton.addEventListener("pointercancel", stopListening);
+        micButton.addEventListener("lostpointercapture", stopListening);
+        micButton.addEventListener("keydown", (event) => {
+          if ((event.key === " " || event.key === "Enter") && !event.repeat) startListening();
+        });
+        micButton.addEventListener("keyup", (event) => {
+          if (event.key === " " || event.key === "Enter") stopListening();
+        });
+        micButton.addEventListener("blur", stopListening);
+        yesButton.addEventListener("click", () => confirmOrder(true));
+        noButton.addEventListener("click", () => confirmOrder(false));
+
+        for (const button of languageButtons) {
+          button.setAttribute("aria-label", `Use ${languageNames[button.dataset.language]}`);
+        }
+      })();
+    </script>
+  </body>
+</html>

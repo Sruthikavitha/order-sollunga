@@ -2,11 +2,14 @@ import os
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator
+from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from parser import parse_order
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -25,14 +28,23 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(lifespan=lifespan)
 
 
+class ParseRequest(BaseModel):
+    transcript: str
+
+
 @app.get("/", response_class=FileResponse)
 async def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
-@app.get("/table/{n}", response_class=HTMLResponse)
-async def table_page(n: int) -> str:
-    return f"<html><body><h1>Table {n}</h1></body></html>"
+@app.get("/table/{n}", response_class=FileResponse)
+async def table_page(n: int) -> FileResponse:
+    return FileResponse(STATIC_DIR / "customer.html")
+
+
+@app.post("/api/parse")
+def parse_transcript(request: ParseRequest) -> dict[str, Any]:
+    return parse_order(request.transcript)
 
 
 @app.get("/kitchen", response_class=HTMLResponse)
