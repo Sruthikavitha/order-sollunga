@@ -11,16 +11,39 @@ with MENU_PATH.open(encoding="utf-8") as menu_file:
     MENU: list[dict[str, Any]] = json.load(menu_file)
 
 NUMBER_WORDS = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "a": 1,
+    "an": 1,
+    "couple": 2,
     "oru": 1,
     "ondru": 1,
     "rendu": 2,
     "moonu": 3,
     "naalu": 4,
     "anju": 5,
+    "onnu": 1,
+    "randu": 2,
+    "munu": 3,
+    "nalu": 4,
+    "aaru": 6,
+    "ezhu": 7,
+    "ettu": 8,
+    "ombodhu": 9,
+    "pathu": 10,
     "ek": 1,
     "do": 2,
     "teen": 3,
     "char": 4,
+    "panch": 5,
     "paanch": 5,
     "okati": 1,
     "aidu": 5,
@@ -49,8 +72,6 @@ NUMBER_WORDS = {
     "ఐదు": 5,
 }
 FILLER_WORDS = {
-    "a",
-    "an",
     "and",
     "anna",
     "akka",
@@ -60,6 +81,7 @@ FILLER_WORDS = {
     "chahiye",
     "get",
     "give",
+    "half",
     "i",
     "ji",
     "kudunga",
@@ -68,6 +90,7 @@ FILLER_WORDS = {
     "me",
     "mujhe",
     "need",
+    "of",
     "order",
     "please",
     "saar",
@@ -79,12 +102,16 @@ FILLER_WORDS = {
     "ven",
     "want",
     "with",
+    "x",
 }
 MODIFIERS = {
     ("kaaram", "kammi"): "less spicy",
     ("kaaram", "jasthi"): "more spicy",
     ("kaaram", "adhigam"): "more spicy",
     ("onion", "vendam"): "no onion",
+    ("no", "onion"): "no onion",
+    ("less", "spicy"): "less spicy",
+    ("more", "spicy"): "more spicy",
     ("extra", "gravy"): "extra gravy",
     ("காரம்", "குறைவு"): "less spicy",
     ("காரம்", "கம்மி"): "less spicy",
@@ -222,6 +249,49 @@ def _modifier_spans(tokens: list[str]) -> list[tuple[int, int, str]]:
     return sorted(spans)
 
 
+def _quantity_at(tokens: list[str], position: int) -> int | None:
+    token = tokens[position]
+    if token in NUMBER_WORDS:
+        return NUMBER_WORDS[token]
+    if NUMBER_TOKEN_RE.fullmatch(token):
+        return int(token)
+    return None
+
+
+def _quantity_before(
+    tokens: list[str], start: int, occupied_tokens: set[int]
+) -> tuple[int, int] | None:
+    position = start - 1
+    while position >= 0:
+        if position in occupied_tokens or tokens[position] == "and":
+            return None
+        if tokens[position] in FILLER_WORDS:
+            position -= 1
+            continue
+        quantity = _quantity_at(tokens, position)
+        if quantity is not None:
+            return quantity, position
+        return None
+    return None
+
+
+def _quantity_after(
+    tokens: list[str], end: int, limit: int, occupied_tokens: set[int]
+) -> tuple[int, int] | None:
+    position = end
+    while position < limit:
+        if position in occupied_tokens or tokens[position] == "and":
+            return None
+        if tokens[position] == "x":
+            position += 1
+            continue
+        quantity = _quantity_at(tokens, position)
+        if quantity is not None:
+            return quantity, position
+        return None
+    return None
+
+
 def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
     tokens = _tokens(transcript)
     modifier_spans = _modifier_spans(tokens)
@@ -270,31 +340,36 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
     for match in matches:
         used_tokens.update(range(match["start"], match["end"]))
 
+    quantities_before = {}
+    for match_index, match in enumerate(matches):
+        if match["score"] >= 80:
+            quantity = _quantity_before(tokens, match["start"], used_tokens)
+            if quantity is not None:
+                quantities_before[match_index] = quantity
+                used_tokens.add(quantity[1])
+
     items = []
     suggestions = []
-    for match in matches:
+    for match_index, match in enumerate(matches):
         if match["score"] < 80:
             suggestions.append(
                 {"heard": match["heard"], "dish": match["dish"]["name"]}
             )
             continue
 
-        quantity = 1
-        quantity_index = None
-        position = match["start"] - 1
-        while position >= 0 and position not in used_tokens:
-            if tokens[position] in FILLER_WORDS:
-                position -= 1
-                continue
-            if tokens[position] in NUMBER_WORDS:
-                quantity = NUMBER_WORDS[tokens[position]]
-                quantity_index = position
-            elif NUMBER_TOKEN_RE.fullmatch(tokens[position]):
-                quantity = int(tokens[position])
-                quantity_index = position
-            break
-        if quantity_index is not None:
-            used_tokens.add(quantity_index)
+        quantity_and_position = quantities_before.get(match_index)
+        if quantity_and_position is None:
+            next_start = (
+                matches[match_index + 1]["start"]
+                if match_index + 1 < len(matches)
+                else len(tokens)
+            )
+            quantity_and_position = _quantity_after(
+                tokens, match["end"], next_start, used_tokens
+            )
+            if quantity_and_position is not None:
+                used_tokens.add(quantity_and_position[1])
+        quantity = quantity_and_position[0] if quantity_and_position else 1
         items.append(
             {
                 "dish_id": match["dish"]["id"],
@@ -334,7 +409,6 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
         set(FILLER_WORDS)
         | set(NUMBER_WORDS)
         | CONTROL_WORDS
-        | {"two", "one", "three", "four", "five"}
     )
     unknown_indices = {
         position

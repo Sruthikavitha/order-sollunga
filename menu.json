@@ -85,6 +85,26 @@
     "price": 30
   },
   {
+    "id": "vada",
+    "name": "Vada",
+    "names": {
+      "tamil": "வடை",
+      "hindi": "वड़ा",
+      "telugu": "వడ"
+    },
+    "spellings": [
+      "vada",
+      "wada",
+      "vade",
+      "வடை",
+      "वड़ा",
+      "वडा",
+      "వడ",
+      "గారెలు"
+    ],
+    "price": 10
+  },
+  {
     "id": "pongal",
     "name": "Pongal",
     "names": {
