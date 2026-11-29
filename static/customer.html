@@ -283,6 +283,16 @@
         line-height: 1.2;
       }
 
+      .debug {
+        max-height: 8vh;
+        margin: 5px 0 0;
+        overflow: hidden;
+        color: #858894;
+        font: 0.62rem/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+        overflow-wrap: anywhere;
+        text-align: left;
+      }
+
       .decisions {
         min-height: 60px;
         display: grid;
@@ -382,6 +392,7 @@
           <p class="transcript" id="transcript"></p>
           <ul class="order-list" id="order-list"></ul>
           <p class="feedback" id="feedback"></p>
+          <p class="debug" id="debug-line" hidden></p>
         </section>
 
         <div class="decisions" aria-label="Confirm order">
@@ -400,6 +411,7 @@
         const transcriptElement = document.getElementById("transcript");
         const orderList = document.getElementById("order-list");
         const feedback = document.getElementById("feedback");
+        const debugLine = document.getElementById("debug-line");
         const yesButton = document.getElementById("yes-button");
         const noButton = document.getElementById("no-button");
         const languageButtons = document.querySelectorAll(".language");
@@ -414,8 +426,11 @@
         let recognition = null;
         let currentState = "ready";
         let pendingOrder = null;
-        let finalTranscript = "";
-        let interimTranscript = "";
+        let rawTranscript = "";
+        let lastAlternatives = [];
+        let recognitionLanguage = "";
+        const debugEnabled = new URLSearchParams(window.location.search).get("debug") === "1";
+        debugLine.hidden = !debugEnabled;
 
         const tableMatch = window.location.pathname.match(/\/table\/(\d+)\/?$/);
         tableNumber.textContent = tableMatch ? `Table ${tableMatch[1]}` : "Table";
@@ -483,7 +498,7 @@
           }
         }
 
-        async function parseTranscript(text) {
+        async function parseTranscript(text, alternatives, language) {
           if (!text.trim()) {
             setState("ready");
             feedback.textContent = "I didn't hear anything. Press and hold to try again.";
@@ -497,12 +512,15 @@
             const response = await fetch("/api/parse", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ transcript: text }),
+              body: JSON.stringify({ transcript: text, alternatives }),
             });
             if (!response.ok) {
               throw new Error(`Order parsing failed (${response.status}).`);
             }
             const result = await response.json();
+            if (debugEnabled) {
+              debugLine.textContent = `Language: ${language} | Alternatives: ${JSON.stringify(alternatives)} | Parse: ${JSON.stringify(result)}`;
+            }
 
             if (result.intent === "confirm" || result.intent === "reject") {
               if (!pendingOrder) {
@@ -537,6 +555,29 @@
           }
         }
 
+        function readAlternatives(event) {
+          const segments = [];
+          for (let index = 0; index < event.results.length; index += 1) {
+            const result = event.results[index];
+            const choices = [];
+            for (let alternativeIndex = 0; alternativeIndex < result.length; alternativeIndex += 1) {
+              const phrase = result[alternativeIndex].transcript.trim();
+              if (phrase && !choices.includes(phrase)) choices.push(phrase);
+            }
+            if (choices.length) segments.push(choices);
+          }
+
+          const combinations = segments.reduce(
+            (previous, choices) => previous.flatMap((prefix) =>
+              choices.map((choice) => `${prefix}${prefix ? " " : ""}${choice}`)),
+            [""],
+          );
+          return {
+            transcript: segments.map((choices) => choices[0]).join(" "),
+            alternatives: [...new Set(combinations)],
+          };
+        }
+
         function startListening() {
           if (currentState !== "ready") return;
           if (!SpeechRecognition) {
@@ -545,24 +586,22 @@
           }
 
           window.speechSynthesis?.cancel();
-          finalTranscript = "";
-          interimTranscript = "";
+          rawTranscript = "";
+          lastAlternatives = [];
           setTranscript("");
           feedback.textContent = "";
           recognition = new SpeechRecognition();
           recognition.continuous = false;
           recognition.interimResults = true;
           if (selectedLanguage !== "auto") recognition.lang = selectedLanguage;
+          recognition.maxAlternatives = 5;
+          recognitionLanguage = recognition.lang || navigator.language || "browser default";
 
           recognition.onresult = (event) => {
-            finalTranscript = "";
-            interimTranscript = "";
-            for (let index = 0; index < event.results.length; index += 1) {
-              const phrase = event.results[index][0].transcript;
-              if (event.results[index].isFinal) finalTranscript += phrase;
-              else interimTranscript += phrase;
-            }
-            setTranscript(`${finalTranscript} ${interimTranscript}`.trim());
+            const result = readAlternatives(event);
+            rawTranscript = result.transcript;
+            lastAlternatives = result.alternatives;
+            setTranscript(rawTranscript);
           };
           recognition.onerror = (event) => {
             setState("ready");
@@ -571,9 +610,10 @@
               : `Speech recognition failed: ${event.error}. Please try again.`;
           };
           recognition.onend = () => {
-            const text = `${finalTranscript} ${interimTranscript}`.trim();
             recognition = null;
-            if (currentState === "listening") void parseTranscript(text);
+            if (currentState === "listening") {
+              void parseTranscript(rawTranscript, lastAlternatives, recognitionLanguage);
+            }
           };
 
           setState("listening");

@@ -10,7 +10,7 @@ Run the app with Docker Compose:
 docker compose up
 ```
 
-Then open [http://localhost:8000](http://localhost:8000). The voice-order screen is available at `/table/{n}`. It uses the browser's Web Speech APIs and sends recognized speech to `POST /api/parse`. The kitchen and owner pages remain placeholders.
+Then open [http://localhost:8000](http://localhost:8000). The voice-order screen is available at `/table/{n}`. It uses the browser's Web Speech APIs and sends recognized speech and its alternatives to `POST /api/parse`; the parser supports native-script Tamil, Hindi, and Telugu. Add `?debug=1` to the table URL to show language, alternatives, and parse details. The kitchen and owner pages remain placeholders.
 
 ## Known limitations
 

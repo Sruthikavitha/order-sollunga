@@ -7,9 +7,9 @@ from typing import Any, AsyncIterator
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from parser import parse_order
+from parser import parse_order_with_alternatives
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -30,6 +30,7 @@ app = FastAPI(lifespan=lifespan)
 
 class ParseRequest(BaseModel):
     transcript: str
+    alternatives: list[str] = Field(default_factory=list)
 
 
 @app.get("/", response_class=FileResponse)
@@ -44,7 +45,7 @@ async def table_page(n: int) -> FileResponse:
 
 @app.post("/api/parse")
 def parse_transcript(request: ParseRequest) -> dict[str, Any]:
-    return parse_order(request.transcript)
+    return parse_order_with_alternatives(request.transcript, request.alternatives)
 
 
 @app.get("/kitchen", response_class=HTMLResponse)

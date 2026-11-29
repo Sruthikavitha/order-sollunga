@@ -1,5 +1,6 @@
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -20,9 +21,32 @@ NUMBER_WORDS = {
     "do": 2,
     "teen": 3,
     "char": 4,
+    "paanch": 5,
     "okati": 1,
+    "aidu": 5,
     "moodu": 3,
     "naalugu": 4,
+    "ஒரு": 1,
+    "ஒன்று": 1,
+    "ரெண்டு": 2,
+    "இரண்டு": 2,
+    "மூணு": 3,
+    "மூன்று": 3,
+    "நாலு": 4,
+    "நான்கு": 4,
+    "அஞ்சு": 5,
+    "ஐந்து": 5,
+    "एक": 1,
+    "दो": 2,
+    "तीन": 3,
+    "चार": 4,
+    "पांच": 5,
+    "पाँच": 5,
+    "ఒకటి": 1,
+    "రెండు": 2,
+    "మూడు": 3,
+    "నాలుగు": 4,
+    "ఐదు": 5,
 }
 FILLER_WORDS = {
     "a",
@@ -62,9 +86,45 @@ MODIFIERS = {
     ("kaaram", "adhigam"): "more spicy",
     ("onion", "vendam"): "no onion",
     ("extra", "gravy"): "extra gravy",
+    ("காரம்", "குறைவு"): "less spicy",
+    ("காரம்", "கம்மி"): "less spicy",
+    ("காரம்", "அதிகம்"): "more spicy",
+    ("வெங்காயம்", "வேண்டாம்"): "no onion",
+    ("कम", "तीखा"): "less spicy",
+    ("ज्यादा", "तीखा"): "more spicy",
+    ("ज़्यादा", "तीखा"): "more spicy",
+    ("प्याज", "नहीं"): "no onion",
+    ("प्याज़", "नहीं"): "no onion",
+    ("ఖారం", "తక్కువ"): "less spicy",
+    ("కారం", "తక్కువ"): "less spicy",
+    ("కారం", "ఎక్కువ"): "more spicy",
+    ("ఖారం", "ఎక్కువ"): "more spicy",
+    ("ఉల్లిపాయ", "వద్దు"): "no onion",
+    ("उल्लि", "వద్దు"): "no onion",
 }
-CONFIRM_WORDS = {"aamaa", "sari", "haan", "ho", "avunu", "yes"}
-REJECT_WORDS = {"illa", "venam", "nahi", "kaadu", "no"}
+CONFIRM_WORDS = {
+    "aamaa",
+    "sari",
+    "haan",
+    "ho",
+    "avunu",
+    "yes",
+    "ஆமா",
+    "சரி",
+    "हाँ",
+    "అవును",
+}
+REJECT_WORDS = {
+    "illa",
+    "venam",
+    "nahi",
+    "kaadu",
+    "no",
+    "இல்ல",
+    "வேண்டாம்",
+    "नहीं",
+    "కాదు",
+}
 CONTROL_WORDS = CONFIRM_WORDS | REJECT_WORDS | {
     "cancel",
     "bill",
@@ -72,11 +132,30 @@ CONTROL_WORDS = CONFIRM_WORDS | REJECT_WORDS | {
     "innoru",
 }
 NUMBER_TOKEN_RE = re.compile(r"^\d+$")
-WORD_RE = re.compile(r"\w+", re.UNICODE)
+
+
+def _normalize_transcript(text: str) -> str:
+    normalized = unicodedata.normalize("NFKC", text).lower()
+    cleaned = "".join(
+        " " if unicodedata.category(character).startswith("P") else character
+        for character in normalized
+    )
+    return " ".join(cleaned.split())
 
 
 def _tokens(text: str) -> list[str]:
-    return WORD_RE.findall(text.lower())
+    normalized = _normalize_transcript(text)
+    tokens: list[str] = []
+    current: list[str] = []
+    for character in normalized:
+        if character.isalnum() or unicodedata.category(character).startswith("M"):
+            current.append(character)
+        elif current:
+            tokens.append("".join(current))
+            current = []
+    if current:
+        tokens.append("".join(current))
+    return tokens
 
 
 def _menu_aliases() -> dict[int, list[tuple[str, dict[str, Any]]]]:
@@ -109,16 +188,26 @@ def _best_match(parts: tuple[str, ...]) -> tuple[int, dict[str, Any] | None]:
     return best_score, best_dish
 
 
-def _intent(tokens: list[str]) -> str:
-    if "bill" in tokens:
+def _intent(
+    tokens: list[str], modifier_spans: list[tuple[int, int, str]]
+) -> str:
+    modifier_tokens = {
+        position
+        for start, end, _ in modifier_spans
+        for position in range(start, end)
+    }
+    intent_tokens = [
+        token for index, token in enumerate(tokens) if index not in modifier_tokens
+    ]
+    if "bill" in intent_tokens:
         return "bill"
-    if "cancel" in tokens:
+    if "cancel" in intent_tokens:
         return "cancel"
-    if tokens and tokens[0] == "innoru":
+    if intent_tokens and intent_tokens[0] == "innoru":
         return "add"
-    if any(token in CONFIRM_WORDS for token in tokens):
+    if any(token in CONFIRM_WORDS for token in intent_tokens):
         return "confirm"
-    if any(token in REJECT_WORDS for token in tokens):
+    if any(token in REJECT_WORDS for token in intent_tokens):
         return "reject"
     return "order"
 
@@ -133,10 +222,10 @@ def _modifier_spans(tokens: list[str]) -> list[tuple[int, int, str]]:
     return sorted(spans)
 
 
-def parse_order(transcript: str) -> dict[str, Any]:
+def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
     tokens = _tokens(transcript)
-    intent = _intent(tokens)
     modifier_spans = _modifier_spans(tokens)
+    intent = _intent(tokens, modifier_spans)
     excluded = set()
     for start, end, _ in modifier_spans:
         excluded.update(range(start, end))
@@ -266,9 +355,36 @@ def parse_order(transcript: str) -> dict[str, Any]:
     for item in items:
         del item["_start"]
         del item["_end"]
+    return (
+        {
+            "items": items,
+            "suggestions": suggestions,
+            "unknown": unknown,
+            "intent": intent,
+        },
+        sum(match["score"] for match in matches),
+    )
+
+
+def parse_order(transcript: str) -> dict[str, Any]:
+    result, _ = _parse_order(transcript)
+    return result
+
+
+def parse_order_with_alternatives(
+    transcript: str, alternatives: list[str]
+) -> dict[str, Any]:
+    candidates = [transcript, *alternatives]
+    best_transcript = candidates[0]
+    best_result, best_score = _parse_order(best_transcript)
+    for candidate in candidates[1:]:
+        result, score = _parse_order(candidate)
+        if (len(result["items"]), score) > (len(best_result["items"]), best_score):
+            best_transcript = candidate
+            best_result = result
+            best_score = score
     return {
-        "items": items,
-        "suggestions": suggestions,
-        "unknown": unknown,
-        "intent": intent,
+        **best_result,
+        "selected_transcript": best_transcript,
+        "match_score": best_score,
     }
