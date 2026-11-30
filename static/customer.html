@@ -293,6 +293,14 @@
         text-align: left;
       }
 
+      .privacy-note {
+        margin: 0;
+        color: #858894;
+        font-size: 0.72rem;
+        line-height: 1.2;
+        text-align: center;
+      }
+
       .decisions {
         min-height: 60px;
         display: grid;
@@ -393,6 +401,7 @@
           <ul class="order-list" id="order-list"></ul>
           <p class="feedback" id="feedback"></p>
           <p class="debug" id="debug-line" hidden></p>
+          <p class="privacy-note">We keep order text only when you correct an order. Audio is never stored.</p>
         </section>
 
         <div class="decisions" aria-label="Confirm order">
@@ -432,6 +441,22 @@
         let lastAlternatives = [];
         let recognitionLanguage = "";
         let failedAttempts = 0;
+        let serverAsrActive = false;
+        let serverAsrPending = false;
+        let holdActive = false;
+        let serverRecorder = null;
+        let recordingStream = null;
+        let audioChunks = [];
+        let browserRecognitionEnded = false;
+        let fallbackParsing = false;
+        let pendingOrderTranscript = null;
+        let pendingOrderLanguage = null;
+        let rejectedTranscript = null;
+        let rejectedLanguage = null;
+        const backendReady = fetch("/api/health")
+          .then((response) => response.ok ? response.json() : null)
+          .then((health) => { serverAsrActive = health?.asr_backend === "whisper"; })
+          .catch(() => { serverAsrActive = false; });
         const debugEnabled = new URLSearchParams(window.location.search).get("debug") === "1";
         debugLine.hidden = !debugEnabled;
 
@@ -490,6 +515,8 @@
         function resetOrderScreen() {
           pendingOrder = null;
           pendingOrderStartedAt = null;
+          pendingOrderTranscript = null;
+          pendingOrderLanguage = null;
           submittingOrder = false;
           failedAttempts = 0;
           orderList.replaceChildren();
@@ -537,12 +564,18 @@
                     quantity,
                     changes,
                   })),
+                  rejected_transcript: rejectedTranscript,
+                  language: rejectedLanguage || recognitionLanguage || "auto",
                 }),
               });
               if (!response.ok) throw new Error(`Order could not be sent (${response.status}).`);
               await response.json();
               pendingOrder = null;
+              pendingOrderTranscript = null;
+              pendingOrderLanguage = null;
               submittingOrder = false;
+              rejectedTranscript = null;
+              rejectedLanguage = null;
               yesButton.hidden = true;
               noButton.hidden = true;
               failedAttempts = 0;
@@ -558,8 +591,12 @@
                 : "Order could not be sent. Please try again.";
             }
           } else {
+            rejectedTranscript = pendingOrderTranscript || rawTranscript;
+            rejectedLanguage = pendingOrderLanguage || recognitionLanguage || languageHint();
             pendingOrder = null;
             pendingOrderStartedAt = null;
+            pendingOrderTranscript = null;
+            pendingOrderLanguage = null;
             failedAttempts = 0;
             yesButton.hidden = true;
             noButton.hidden = true;
@@ -596,6 +633,8 @@
             await postTableAction("/api/bill");
             pendingOrder = null;
             pendingOrderStartedAt = null;
+            pendingOrderTranscript = null;
+            pendingOrderLanguage = null;
             failedAttempts = 0;
             yesButton.hidden = true;
             noButton.hidden = true;
@@ -652,6 +691,8 @@
             if (!result.items.length) {
               pendingOrder = null;
               pendingOrderStartedAt = null;
+              pendingOrderTranscript = null;
+              pendingOrderLanguage = null;
               const details = [...result.suggestions.map((item) => item.dish), ...result.unknown];
               const message = details.length
                 ? `I couldn't find those items: ${details.join(", ")}. Please try again.`
@@ -662,6 +703,8 @@
 
             if (!pendingOrder) pendingOrderStartedAt = new Date().toISOString();
             pendingOrder = result;
+            pendingOrderTranscript = result.selected_transcript || rawTranscript;
+            pendingOrderLanguage = language;
             failedAttempts = 0;
             const itemNames = result.items.map((item) => `${item.quantity} ${item.dish.toLowerCase()}`);
             const changes = [...new Set(result.items.flatMap((item) => item.changes))];
@@ -698,18 +741,25 @@
           };
         }
 
-        function startListening() {
-          if (currentState !== "ready") return;
-          if (!SpeechRecognition) {
-            feedback.textContent = "Speech recognition is not available. Try a supported browser.";
-            return;
-          }
+        function languageHint() {
+          if (selectedLanguage === "auto") return "auto";
+          return selectedLanguage.slice(0, 2);
+        }
 
-          window.speechSynthesis?.cancel();
-          rawTranscript = "";
-          lastAlternatives = [];
-          setTranscript("");
-          feedback.textContent = "";
+        function parseBrowserFallback() {
+          if (
+            !serverAsrPending
+            && !fallbackParsing
+            && currentState === "listening"
+            && browserRecognitionEnded
+          ) {
+            fallbackParsing = true;
+            void parseTranscript(rawTranscript, lastAlternatives, recognitionLanguage);
+          }
+        }
+
+        function startBrowserRecognition() {
+          if (!SpeechRecognition) return false;
           recognition = new SpeechRecognition();
           recognition.continuous = false;
           recognition.interimResults = true;
@@ -727,34 +777,152 @@
             const message = event.error === "not-allowed"
               ? "Allow microphone access in your browser to place an order."
               : `Speech recognition failed: ${event.error}. Please try again.`;
-            if (event.error === "not-allowed") {
+            if (event.error === "not-allowed" && !serverAsrPending) {
               setState("ready");
               feedback.textContent = message;
-            } else {
+            } else if (!serverAsrPending) {
               void registerFailedAttempt(message);
             }
           };
           recognition.onend = () => {
             recognition = null;
-            if (currentState === "listening") {
-              void parseTranscript(rawTranscript, lastAlternatives, recognitionLanguage);
-            }
+            browserRecognitionEnded = true;
+            parseBrowserFallback();
           };
-
-          setState("listening");
           try {
             recognition.start();
+            return true;
           } catch (error) {
             recognition = null;
-            setState("ready");
+            browserRecognitionEnded = true;
+            if (!serverAsrPending) {
+              setState("ready");
+              feedback.textContent = error instanceof Error
+                ? `Could not start speech recognition: ${error.message}`
+                : "Could not start speech recognition. Please try again.";
+            }
+            return false;
+          }
+        }
+
+        async function sendRecordedAudio(blob) {
+          if (!blob.size) throw new Error("No audio was recorded.");
+          const form = new FormData();
+          const extension = blob.type.includes("wav") ? "wav" : "webm";
+          form.append("audio", blob, `order.${extension}`);
+          form.append("language", languageHint());
+          const response = await fetch("/api/asr", { method: "POST", body: form });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.detail || `Server speech recognition failed (${response.status}).`);
+          return result;
+        }
+
+        function stopRecordingTracks() {
+          if (recordingStream) {
+            recordingStream.getTracks().forEach((track) => track.stop());
+            recordingStream = null;
+          }
+        }
+
+        async function processRecordedAudio(blob) {
+          setState("thinking");
+          try {
+            const result = await sendRecordedAudio(blob);
+            serverAsrPending = false;
+            recognitionLanguage = result.language || languageHint();
+            rawTranscript = result.transcript || "";
+            lastAlternatives = [];
+            setTranscript(rawTranscript);
+            await parseTranscript(rawTranscript, [], recognitionLanguage);
+          } catch (error) {
+            serverAsrPending = false;
+            if (recognition) recognition.stop();
+            setState("listening");
             feedback.textContent = error instanceof Error
-              ? `Could not start speech recognition: ${error.message}`
-              : "Could not start speech recognition. Please try again.";
+              ? `Server speech recognition unavailable; using browser recognition. ${error.message}`
+              : "Server speech recognition unavailable; using browser recognition.";
+            parseBrowserFallback();
+          }
+        }
+
+        async function startServerRecording() {
+          try {
+            recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (!holdActive) {
+              serverAsrPending = false;
+              stopRecordingTracks();
+              parseBrowserFallback();
+              return;
+            }
+            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+              ? "audio/webm;codecs=opus"
+              : undefined;
+            serverRecorder = new MediaRecorder(recordingStream, mimeType ? { mimeType } : undefined);
+            audioChunks = [];
+            serverRecorder.ondataavailable = (event) => {
+              if (event.data.size) audioChunks.push(event.data);
+            };
+            serverRecorder.onerror = () => {
+              serverAsrPending = false;
+              stopRecordingTracks();
+              if (recognition) recognition.stop();
+              parseBrowserFallback();
+            };
+            serverRecorder.onstop = () => {
+              const blob = new Blob(audioChunks, { type: serverRecorder.mimeType || "audio/webm" });
+              serverRecorder = null;
+              stopRecordingTracks();
+              void processRecordedAudio(blob);
+            };
+            serverRecorder.start();
+          } catch (error) {
+            serverAsrPending = false;
+            stopRecordingTracks();
+            feedback.textContent = error instanceof Error
+              ? `Microphone recording unavailable; using browser recognition. ${error.message}`
+              : "Microphone recording unavailable; using browser recognition.";
+            parseBrowserFallback();
+          }
+        }
+
+        async function startListening() {
+          if (currentState !== "ready") return;
+          holdActive = true;
+          await backendReady;
+          if (!holdActive) return;
+          if (
+            !SpeechRecognition
+            && !(serverAsrActive && window.MediaRecorder && navigator.mediaDevices?.getUserMedia)
+          ) {
+            holdActive = false;
+            feedback.textContent = "Speech recognition is not available. Try a supported browser.";
+            return;
+          }
+
+          window.speechSynthesis?.cancel();
+          rawTranscript = "";
+          lastAlternatives = [];
+          setTranscript("");
+          feedback.textContent = "";
+          setState("listening");
+          serverAsrPending = Boolean(
+            serverAsrActive && window.MediaRecorder && navigator.mediaDevices?.getUserMedia,
+          );
+          browserRecognitionEnded = false;
+          fallbackParsing = false;
+          if (SpeechRecognition) startBrowserRecognition();
+          if (serverAsrPending) {
+            recognitionLanguage = languageHint();
+            void startServerRecording();
           }
         }
 
         function stopListening() {
-          if (currentState === "listening" && recognition) recognition.stop();
+          holdActive = false;
+          if (currentState !== "listening") return;
+          if (recognition) recognition.stop();
+          if (serverRecorder && serverRecorder.state !== "inactive") serverRecorder.stop();
+          else if (!serverAsrPending) parseBrowserFallback();
         }
 
         for (const button of languageButtons) {
@@ -769,13 +937,15 @@
         micButton.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           micButton.setPointerCapture(event.pointerId);
-          startListening();
+          void startListening();
         });
         micButton.addEventListener("pointerup", stopListening);
         micButton.addEventListener("pointercancel", stopListening);
         micButton.addEventListener("lostpointercapture", stopListening);
         micButton.addEventListener("keydown", (event) => {
-          if ((event.key === " " || event.key === "Enter") && !event.repeat) startListening();
+          if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+            void startListening();
+          }
         });
         micButton.addEventListener("keyup", (event) => {
           if (event.key === " " || event.key === "Enter") stopListening();

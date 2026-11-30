@@ -1,4 +1,5 @@
 fastapi
 uvicorn[standard]
 rapidfuzz
+python-multipart
 pytest

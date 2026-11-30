@@ -1,0 +1,103 @@
+text,intent
+"two parotta and one dosa, please",order
+"konjam idli venum",order
+"ரெண்டு தோசை கொடுங்க",order
+"ஒரு பிரியாணி வேண்டும்",order
+"दो पराठा और एक चाय",order
+"तीन इडली देना",order
+"నాలుగు వడలు కావాలి",order
+"రెండు దోసె, ఒక టీ ఇవ్వండి",order
+"oru meals and rendu coffee",order
+"மூணு இட்லி, ஒரு காபி",order
+"एक बिरयानी पैक कर दीजिए",order
+"పొంగలి రెండు ప్లేట్లు కావాలి",order
+"add one more tea to that",add
+"innoru parotta add pannunga",add
+"இன்னொரு தோசை சேர்க்கவும்",add
+"एक और इडली जोड़ दीजिए",add
+"చికెన్ కూర ఇంకొకటి జోడించండి",add
+"rendu tea extra add",add
+"my order has one extra dosa, add it",add
+"மேலும் ஒரு காபி வேண்டும்",add
+"मेरे ऑर्डर में एक चाय और जोड़ो",add
+"ఒక వడ ఇంకోటి వేయండి",add
+"remove the coffee from my ticket",remove
+"parotta cancel pannunga",remove
+"இந்த இட்லியை ஆர்டரிலிருந்து நீக்குங்கள்",remove
+"बिरयानी मत रखिए, हटाइए",remove
+"ఆర్డర్ నుంచి టీ తీసేయండి",remove
+"rendu dosai venam remove it",remove
+"please take off the pongal",remove
+"காபி வேண்டாம், அதை நீக்கவும்",remove
+"मेरा चाय वाला आइटम निकाल दो",remove
+"వడ వద్దు తీసేయండి",remove
+"yes, that's exactly right",confirm
+"aamaa sari, correct",confirm
+"ஆமா எல்லாம் சரிதான்",confirm
+"हाँ जी, ठीक है",confirm
+"అవును ఇదే సరైన ఆర్డర్",confirm
+"correct, send it to kitchen",confirm
+"sari, confirm pannunga",confirm
+"ஆம், ஆர்டர் சரி",confirm
+"बिल्कुल सही, आगे बढ़िए",confirm
+"అవును బాగుంది",confirm
+"no, that's not what I said",reject
+"illa, wrong order",reject
+"இல்லை இது தவறு",reject
+"नहीं, यह गलत है",reject
+"కాదు, నేను అలా చెప్పలేదు",reject
+"not correct, please change it",reject
+"வேண்டாம், சரியில்லை",reject
+"नहीं जी, बदल दीजिए",reject
+"ఇది తప్పు ఆర్డర్",reject
+"illa sari illa",reject
+"cancel everything, we are leaving",cancel
+"order cancel pannidu",cancel
+"ஆர்டரை முழுவதும் ரத்து செய்யுங்கள்",cancel
+"मेरा पूरा ऑर्डर रद्द कर दो",cancel
+"దయచేసి ఆర్డర్ రద్దు చేయండి",cancel
+"stop the order, don't prepare it",cancel
+"இந்த ஆர்டரை வேண்டாம், ரத்து செய்யவும்",cancel
+"सारा ऑर्डर कैंसल",cancel
+"ఆర్డర్ ఆపండి",cancel
+"cancel my food order now",cancel
+"could you bring the bill when ready",bill
+"bill kudunga please",bill
+"கணக்கு கொடுங்கள், பணம் செலுத்த வேண்டும்",bill
+"பில் கொண்டு வாங்க",bill
+"खाना हो गया, बिल दे दीजिए",bill
+"कृपया हिसाब ले आइए",bill
+"బిల్లు తీసుకురండి, చెల్లిస్తాను",bill
+"మాకు బిల్ కావాలి",bill
+"can we get the check please",bill
+"bill venum anna",bill
+"could I see today's menu",menu
+"menu la enna items irukku",menu
+"இன்றைய உணவு பட்டியலை காட்டுங்கள்",menu
+"आज खाने में क्या क्या है",menu
+"ఈరోజు మెనూలో ఏమున్నాయి",menu
+"what can we order here",menu
+"என்னென்ன சாப்பாடு கிடைக்கும்",menu
+"मेन्यू दिखाइए ना",menu
+"ఏ వంటకాలు అందుబాటులో ఉన్నాయి",menu
+"show breakfast options",menu
+"what is the price of filter coffee",price
+"parotta evlo kaasu",price
+"ஒரு தோசை விலை எவ்வளவு",price
+"चाय कितने रुपये की है",price
+"బిర్యానీ ధర చెప్పండి",price
+"how much for two plates of idli",price
+"காபி எவ்வளவு",price
+"पराठे का दाम क्या है",price
+"వడ ఎంత రూపాయలు",price
+"tell me pongal cost",price
+"which dish is your specialty",recommend
+"unga best dish enna",recommend
+"எது ரொம்ப நல்லா இருக்கும்",recommend
+"आपका सबसे अच्छा खाना कौन सा है",recommend
+"మంచి స్పైసీ వంటకం ఏది",recommend
+"what should I try for lunch",recommend
+"எனக்கு ஏதாவது நல்ல சைவ உணவு பரிந்துரையுங்கள்",recommend
+"कौन सी डिश सबसे स्वादिष्ट है",recommend
+"మీరు ఏది సిఫారసు చేస్తారు",recommend
+"recommend something light with tea",recommend

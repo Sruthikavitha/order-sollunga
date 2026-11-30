@@ -5,3 +5,6 @@ services:
       - "8000:8000"
     volumes:
       - ./data:/data
+    environment:
+      ASR_BACKEND: ${ASR_BACKEND:-browser}
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}

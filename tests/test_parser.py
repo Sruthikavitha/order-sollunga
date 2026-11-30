@@ -114,6 +114,7 @@ def test_modifiers_attach_to_nearest_dish(transcript, change, dish_id):
         ("bill", "bill"),
         ("bill venum", "bill"),
         ("innoru tea", "add"),
+        ("also bring two dosa", "add"),
     ],
 )
 def test_intents(transcript, intent):
