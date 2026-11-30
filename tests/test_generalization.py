@@ -108,7 +108,10 @@ def test_asr_reports_unavailable_server_model(client, monkeypatch):
     )
 
     assert response.status_code == 503
-    assert response.json()["detail"] == "model not loaded"
+    assert response.json()["error"] == {
+        "code": "http_error",
+        "message": "model not loaded",
+    }
 
 
 def test_asr_returns_transcript_and_word_confidence(client, monkeypatch):
@@ -119,10 +122,12 @@ def test_asr_returns_transcript_and_word_confidence(client, monkeypatch):
             observed.update(kwargs)
             assert audio.read() == b"audio"
             return (
-                [SimpleNamespace(
-                    text=" parotta",
-                    words=[SimpleNamespace(word=" parotta", probability=0.93)],
-                )],
+                [
+                    SimpleNamespace(
+                        text=" parotta",
+                        words=[SimpleNamespace(word=" parotta", probability=0.93)],
+                    )
+                ],
                 SimpleNamespace(language="ta"),
             )
 

@@ -32,7 +32,9 @@ def load_intent_model() -> Any | None:
 
         _model = joblib.load(model_path)
     except (ImportError, OSError, ValueError, EOFError) as error:
-        logger.info("Intent model unavailable; using rule-based intent fallback: %s", error)
+        logger.info(
+            "Intent model unavailable; using rule-based intent fallback: %s", error
+        )
     return _model
 
 

@@ -54,22 +54,17 @@ from parser import parse_order
 def test_spoken_order_phrases(transcript, expected):
     result = parse_order(transcript)
 
-    assert [
-        (item["dish_id"], item["quantity"]) for item in result["items"]
-    ] == expected
+    assert [(item["dish_id"], item["quantity"]) for item in result["items"]] == expected
     assert result["suggestions"] == []
     assert result["unknown"] == []
     assert result["intent"] == "order"
 
 
 def test_example_order_and_order_wide_modifier():
-    result = parse_order(
-        "rendu parotta oru chicken kuzhambu oru dosai kaaram kammi"
-    )
+    result = parse_order("rendu parotta oru chicken kuzhambu oru dosai kaaram kammi")
 
     assert [
-        (item["dish_id"], item["quantity"], item["changes"])
-        for item in result["items"]
+        (item["dish_id"], item["quantity"], item["changes"]) for item in result["items"]
     ] == [
         ("parotta", 2, ["less spicy"]),
         ("chicken_kuzhambu", 1, ["less spicy"]),
@@ -90,9 +85,7 @@ def test_example_order_and_order_wide_modifier():
 def test_modifiers_attach_to_nearest_dish(transcript, change, dish_id):
     result = parse_order(transcript)
 
-    changed = [
-        item["dish_id"] for item in result["items"] if change in item["changes"]
-    ]
+    changed = [item["dish_id"] for item in result["items"] if change in item["changes"]]
     assert changed == [dish_id]
 
 

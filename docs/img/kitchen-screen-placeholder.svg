@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title description">
+  <title id="title">Kitchen screen screenshot placeholder</title>
+  <desc id="description">Placeholder artwork. Replace with a screenshot of the kitchen ticket page.</desc>
+  <rect width="1200" height="675" fill="#111318"/>
+  <text x="74" y="93" fill="#f7f7f8" font-family="sans-serif" font-size="42" font-weight="700">Kitchen tickets</text>
+  <rect x="74" y="132" width="1052" height="68" rx="14" fill="#412d12" stroke="#ffbd52" stroke-width="3"/>
+  <text x="104" y="176" fill="#ffe4b2" font-family="sans-serif" font-size="25" font-weight="700">Table 5 requested the bill</text>
+  <rect x="74" y="232" width="500" height="288" rx="18" fill="#1b1e25" stroke="#58d894" stroke-width="3"/>
+  <rect x="600" y="232" width="526" height="288" rx="18" fill="#1b1e25" stroke="#58d894" stroke-width="3"/>
+  <text x="108" y="291" fill="#f7f7f8" font-family="sans-serif" font-size="31" font-weight="700">Table 5</text>
+  <text x="108" y="351" fill="#f7f7f8" font-family="sans-serif" font-size="25">2 × Parotta</text>
+  <text x="108" y="395" fill="#ffc96e" font-family="sans-serif" font-size="21">Less spicy</text>
+  <text x="108" y="474" fill="#b9c0cc" font-family="sans-serif" font-size="20">Order time</text>
+  <text x="634" y="291" fill="#f7f7f8" font-family="sans-serif" font-size="31" font-weight="700">Table 8</text>
+  <text x="634" y="351" fill="#f7f7f8" font-family="sans-serif" font-size="25">1 × Dosa</text>
+  <text x="634" y="395" fill="#b9c0cc" font-family="sans-serif" font-size="20">No changes</text>
+  <text x="600" y="581" fill="#f7f7f8" font-family="sans-serif" font-size="30" font-weight="700" text-anchor="middle">SCREENSHOT PLACEHOLDER</text>
+  <text x="600" y="618" fill="#b9c0cc" font-family="sans-serif" font-size="20" text-anchor="middle">Replace with a captured kitchen page</text>
+</svg>

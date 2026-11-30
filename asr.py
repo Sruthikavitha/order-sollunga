@@ -73,7 +73,9 @@ def get_asr_health() -> dict[str, Any]:
 def build_initial_prompt() -> str:
     names = []
     for dish in get_menu():
-        names.extend([dish["name"], *dish.get("names", {}).values(), *dish.get("spellings", [])])
+        names.extend(
+            [dish["name"], *dish.get("names", {}).values(), *dish.get("spellings", [])]
+        )
     return ", ".join(dict.fromkeys(names))
 
 
@@ -107,7 +109,9 @@ def transcribe_audio(audio: bytes, language: str) -> dict[str, Any]:
                 )
     except Exception as error:
         logger.exception("Whisper transcription failed")
-        raise HTTPException(status_code=422, detail="Audio transcription failed.") from error
+        raise HTTPException(
+            status_code=422, detail="Audio transcription failed."
+        ) from error
 
     return {
         "transcript": " ".join(part for part in transcript_parts if part),

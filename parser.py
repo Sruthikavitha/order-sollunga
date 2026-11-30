@@ -32,7 +32,6 @@ NUMBER_WORDS = {
     "moonu": 3,
     "naalu": 4,
     "anju": 5,
-    "onnu": 1,
     "randu": 2,
     "munu": 3,
     "nalu": 4,
@@ -154,12 +153,16 @@ REJECT_WORDS = {
     "नहीं",
     "కాదు",
 }
-CONTROL_WORDS = CONFIRM_WORDS | REJECT_WORDS | {
-    "cancel",
-    "bill",
-    "venum",
-    "innoru",
-}
+CONTROL_WORDS = (
+    CONFIRM_WORDS
+    | REJECT_WORDS
+    | {
+        "cancel",
+        "bill",
+        "venum",
+        "innoru",
+    }
+)
 NUMBER_TOKEN_RE = re.compile(r"^\d+$")
 ACCEPT_THRESHOLD = 80
 SUGGEST_THRESHOLD = 70
@@ -229,13 +232,9 @@ def _best_match(parts: tuple[str, ...]) -> tuple[int, dict[str, Any] | None]:
     return round(score), dish
 
 
-def _intent(
-    tokens: list[str], modifier_spans: list[tuple[int, int, str]]
-) -> str:
+def _intent(tokens: list[str], modifier_spans: list[tuple[int, int, str]]) -> str:
     modifier_tokens = {
-        position
-        for start, end, _ in modifier_spans
-        for position in range(start, end)
+        position for start, end, _ in modifier_spans for position in range(start, end)
     }
     intent_tokens = [
         token for index, token in enumerate(tokens) if index not in modifier_tokens
@@ -390,9 +389,7 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
     suggestions = []
     for match_index, match in enumerate(matches):
         if match["score"] < ACCEPT_THRESHOLD:
-            suggestions.append(
-                {"heard": match["heard"], "dish": match["dish"]["name"]}
-            )
+            suggestions.append({"heard": match["heard"], "dish": match["dish"]["name"]})
             continue
 
         quantity_and_position = quantities_before.get(match_index)
@@ -428,6 +425,7 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
         if accepted_matches and start >= accepted_matches[-1]["end"]:
             targets = items
         else:
+
             def distance(match: dict[str, Any]) -> int:
                 if end <= match["start"]:
                     return match["start"] - end
@@ -445,11 +443,7 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
                 item["changes"].append(change)
 
     unknown_indices = set(range(len(tokens))) - used_tokens
-    ignored_words = (
-        set(FILLER_WORDS)
-        | set(NUMBER_WORDS)
-        | CONTROL_WORDS
-    )
+    ignored_words = set(FILLER_WORDS) | set(NUMBER_WORDS) | CONTROL_WORDS
     unknown_indices = {
         position
         for position in unknown_indices

@@ -24,25 +24,101 @@ INTENTS = (
 )
 
 NUMBER_PHRASES = [
-    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-    "a", "an", "couple of",
-    "oru", "ondru", "onnu", "rendu", "randu", "moonu", "munu", "naalu", "nalu",
-    "anju", "aaru", "ezhu", "ettu", "ombodhu", "pathu",
-    "ஒரு", "ஒன்று", "ரெண்டு", "இரண்டு", "மூணு", "மூன்று", "நாலு", "நான்கு",
-    "அஞ்சு", "ஐந்து",
-    "ek", "do", "teen", "char", "panch", "paanch",
-    "एक", "दो", "तीन", "चार", "पांच", "पाँच",
-    "okati", "rendu", "moodu", "naalugu", "aidu",
-    "ఒకటి", "రెండు", "మూడు", "నాలుగు", "ఐదు",
-    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "a",
+    "an",
+    "couple of",
+    "oru",
+    "ondru",
+    "onnu",
+    "rendu",
+    "randu",
+    "moonu",
+    "munu",
+    "naalu",
+    "nalu",
+    "anju",
+    "aaru",
+    "ezhu",
+    "ettu",
+    "ombodhu",
+    "pathu",
+    "ஒரு",
+    "ஒன்று",
+    "ரெண்டு",
+    "இரண்டு",
+    "மூணு",
+    "மூன்று",
+    "நாலு",
+    "நான்கு",
+    "அஞ்சு",
+    "ஐந்து",
+    "ek",
+    "do",
+    "teen",
+    "char",
+    "panch",
+    "paanch",
+    "एक",
+    "दो",
+    "तीन",
+    "चार",
+    "पांच",
+    "पाँच",
+    "okati",
+    "rendu",
+    "moodu",
+    "naalugu",
+    "aidu",
+    "ఒకటి",
+    "రెండు",
+    "మూడు",
+    "నాలుగు",
+    "ఐదు",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
 ]
 FILLERS = [
-    "", "please", "boss", "sir", "anna", "please", "தயவு செய்து", "भाई",
-    "దయచేసి", "konjam", "please",
+    "",
+    "please",
+    "boss",
+    "sir",
+    "anna",
+    "please",
+    "தயவு செய்து",
+    "भाई",
+    "దయచేసి",
+    "konjam",
+    "please",
 ]
 MODIFIERS = [
-    "", "less spicy", "more spicy", "no onion", "காரம் குறைவு", "காரம் அதிகம்",
-    "कम तीखा", "ఖారం తక్కువ", "kaaram kammi", "extra gravy",
+    "",
+    "less spicy",
+    "more spicy",
+    "no onion",
+    "காரம் குறைவு",
+    "காரம் அதிகம்",
+    "कम तीखा",
+    "ఖారం తక్కువ",
+    "kaaram kammi",
+    "extra gravy",
 ]
 HOMOPHONES = {
     "parotta": ("porotta", "parota"),
@@ -179,14 +255,20 @@ def _noise(text: str, rng: random.Random) -> str:
     return unicodedata.normalize("NFC", result)
 
 
-def generate_rows(rows_per_intent: int = 2200, seed: int = 42) -> Iterator[dict[str, str]]:
+def generate_rows(
+    rows_per_intent: int = 2200, seed: int = 42
+) -> Iterator[dict[str, str]]:
     menu = json.loads(MENU_PATH.read_text(encoding="utf-8"))
     rng = random.Random(seed)
     for intent in INTENTS:
         templates = INTENT_TEMPLATES[intent]
         for index in range(rows_per_intent):
             dish = menu[index % len(menu)]
-            names = [dish["name"], *dish.get("names", {}).values(), *dish.get("spellings", [])]
+            names = [
+                dish["name"],
+                *dish.get("names", {}).values(),
+                *dish.get("spellings", []),
+            ]
             dish_name = names[(index // len(menu)) % len(names)]
             template = templates[index % len(templates)]
             phrase = template.format(
@@ -215,7 +297,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--rows-per-intent", type=int, default=2200)
     args = parser.parse_args()
-    print(f"Wrote {write_dataset(args.output, args.rows_per_intent)} rows to {args.output}")
+    print(
+        f"Wrote {write_dataset(args.output, args.rows_per_intent)} rows to {args.output}"
+    )
 
 
 if __name__ == "__main__":

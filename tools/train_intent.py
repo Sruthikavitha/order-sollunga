@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.generate_dataset import generate_rows, write_dataset  # noqa: E402
+from tools.generate_dataset import write_dataset  # noqa: E402
 
 REAL_TEST_PATH = ROOT / "tests" / "data" / "intent_real.csv"
 DEFAULT_MODEL = ROOT / "model" / "intent.joblib"
@@ -101,7 +101,9 @@ def train(
     test_accuracy = _report("Synthetic held-out test", model, test_texts, test_labels)
 
     real_texts, real_labels = _read_csv(REAL_TEST_PATH)
-    real_accuracy = _report("Handwritten real-phrase test", model, real_texts, real_labels)
+    real_accuracy = _report(
+        "Handwritten real-phrase test", model, real_texts, real_labels
+    )
 
     model.fit(train_texts + validation_texts, train_labels + validation_labels)
     model_path.parent.mkdir(parents=True, exist_ok=True)
@@ -121,7 +123,9 @@ def train(
 
 
 def main() -> None:
-    argument_parser = argparse.ArgumentParser(description="Train the local intent model.")
+    argument_parser = argparse.ArgumentParser(
+        description="Train the local intent model."
+    )
     argument_parser.add_argument("--dataset", type=Path)
     argument_parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     argument_parser.add_argument("--rows-per-intent", type=int, default=2200)

@@ -86,8 +86,7 @@ def test_multiple_dishes_with_different_quantities_and_modifier():
     result = parse_order("two parotta and one dosa less spicy")
 
     assert [
-        (item["dish_id"], item["quantity"], item["changes"])
-        for item in result["items"]
+        (item["dish_id"], item["quantity"], item["changes"]) for item in result["items"]
     ] == [
         ("parotta", 2, ["less spicy"]),
         ("dosai", 1, ["less spicy"]),
@@ -98,8 +97,7 @@ def test_adjacent_quantity_prefixes_do_not_attach_to_previous_dish():
     result = parse_order("3 idli 2 vada, no onion")
 
     assert [
-        (item["dish_id"], item["quantity"], item["changes"])
-        for item in result["items"]
+        (item["dish_id"], item["quantity"], item["changes"]) for item in result["items"]
     ] == [
         ("idli", 3, ["no onion"]),
         ("vada", 2, ["no onion"]),
@@ -109,6 +107,7 @@ def test_adjacent_quantity_prefixes_do_not_attach_to_previous_dish():
 def test_postposed_and_preposed_quantities_in_one_order():
     result = parse_order("parotta two and 3 dosa")
 
-    assert [
-        (item["dish_id"], item["quantity"]) for item in result["items"]
-    ] == [("parotta", 2), ("dosai", 3)]
+    assert [(item["dish_id"], item["quantity"]) for item in result["items"]] == [
+        ("parotta", 2),
+        ("dosai", 3),
+    ]

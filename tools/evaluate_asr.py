@@ -163,9 +163,27 @@ def _evaluate_samples(
     browser: dict[str, str],
 ) -> dict[str, Any]:
     totals = {
-        "browser": {"errors": 0.0, "words": 0, "dishes_correct": 0, "dishes_total": 0, "count": 0},
-        "whisper_small": {"errors": 0.0, "words": 0, "dishes_correct": 0, "dishes_total": 0, "count": 0},
-        "whisper_small_menu_prompt": {"errors": 0.0, "words": 0, "dishes_correct": 0, "dishes_total": 0, "count": 0},
+        "browser": {
+            "errors": 0.0,
+            "words": 0,
+            "dishes_correct": 0,
+            "dishes_total": 0,
+            "count": 0,
+        },
+        "whisper_small": {
+            "errors": 0.0,
+            "words": 0,
+            "dishes_correct": 0,
+            "dishes_total": 0,
+            "count": 0,
+        },
+        "whisper_small_menu_prompt": {
+            "errors": 0.0,
+            "words": 0,
+            "dishes_correct": 0,
+            "dishes_total": 0,
+            "count": 0,
+        },
     }
 
     for sample in samples:
@@ -173,7 +191,9 @@ def _evaluate_samples(
         language = sample["language"]
         hypotheses = {
             "whisper_small": _transcribe(model, sample["path"], language, None),
-            "whisper_small_menu_prompt": _transcribe(model, sample["path"], language, prompt),
+            "whisper_small_menu_prompt": _transcribe(
+                model, sample["path"], language, prompt
+            ),
         }
         if sample["id"] in browser:
             hypotheses["browser"] = browser[sample["id"]]
@@ -226,14 +246,17 @@ def evaluate(
                 "results": "not run (no recorded clips or FLEURS samples selected)",
             }
 
-        from asr import build_initial_prompt
         from faster_whisper import WhisperModel
+
+        from asr import build_initial_prompt
 
         browser = _browser_transcripts(browser_csv)
         model = WhisperModel("small", device="cpu", compute_type="int8")
         return {
             "sources": sources,
-            "results": _evaluate_samples(samples, model, build_initial_prompt(), browser),
+            "results": _evaluate_samples(
+                samples, model, build_initial_prompt(), browser
+            ),
         }
     finally:
         for sample in samples:
@@ -244,14 +267,21 @@ def evaluate(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measure local Whisper ASR.")
     parser.add_argument("--fleurs", action="store_true")
-    parser.add_argument("--languages", nargs="+", choices=sorted(LANGUAGE_CODES), default=["ta", "hi", "te"])
+    parser.add_argument(
+        "--languages",
+        nargs="+",
+        choices=sorted(LANGUAGE_CODES),
+        default=["ta", "hi", "te"],
+    )
     parser.add_argument("--samples-per-language", type=int, default=20)
     parser.add_argument("--audio-dir", type=Path, default=ROOT / "tests" / "audio")
     parser.add_argument("--browser-csv", type=Path)
     args = parser.parse_args()
     languages = args.languages if args.fleurs else []
     try:
-        result = evaluate(languages, args.samples_per_language, args.audio_dir, args.browser_csv)
+        result = evaluate(
+            languages, args.samples_per_language, args.audio_dir, args.browser_csv
+        )
     except (ImportError, OSError, RuntimeError, ValueError) as error:
         result = {"error": str(error), "results": "not run"}
     print(json.dumps(result, indent=2, ensure_ascii=False))

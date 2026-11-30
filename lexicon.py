@@ -24,45 +24,233 @@ SCRIPTS = {
 }
 SCRIPT_ROMANIZATION = {
     "tamil": {
-        **dict(zip("கஙசஜஞடணதநபமயரலவழளறன", (
-            "k", "ng", "ch", "j", "ny", "T", "N", "t", "n", "p", "m",
-            "y", "r", "l", "v", "zh", "L", "R", "n",
-        ))),
-        **dict(zip("அஆஇஈஉஊஎஏஐஒஓஔ", (
-            "a", "aa", "i", "ii", "u", "uu", "e", "E", "ai", "o", "O", "au",
-        ))),
-        **dict(zip("ாிீுூெேைொோௌ்", (
-            "aa", "i", "ii", "u", "uu", "e", "E", "ai", "o", "O", "au", "",
-        ))),
+        **dict(
+            zip(
+                "கஙசஜஞடணதநபமயரலவழளறன",
+                (
+                    "k",
+                    "ng",
+                    "ch",
+                    "j",
+                    "ny",
+                    "T",
+                    "N",
+                    "t",
+                    "n",
+                    "p",
+                    "m",
+                    "y",
+                    "r",
+                    "l",
+                    "v",
+                    "zh",
+                    "L",
+                    "R",
+                    "n",
+                ),
+            )
+        ),
+        **dict(
+            zip(
+                "அஆஇஈஉஊஎஏஐஒஓஔ",
+                (
+                    "a",
+                    "aa",
+                    "i",
+                    "ii",
+                    "u",
+                    "uu",
+                    "e",
+                    "E",
+                    "ai",
+                    "o",
+                    "O",
+                    "au",
+                ),
+            )
+        ),
+        **dict(
+            zip(
+                "ாிீுூெேைொோௌ்",
+                (
+                    "aa",
+                    "i",
+                    "ii",
+                    "u",
+                    "uu",
+                    "e",
+                    "E",
+                    "ai",
+                    "o",
+                    "O",
+                    "au",
+                    "",
+                ),
+            )
+        ),
         "ஃ": "H",
     },
     "hindi": {
-        **dict(zip("कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह", (
-            "k", "kh", "g", "gh", "N", "ch", "chh", "j", "jh", "ny",
-            "T", "Th", "D", "Dh", "N", "t", "th", "d", "dh", "n", "p",
-            "ph", "b", "bh", "m", "y", "r", "l", "v", "sh", "Sh", "s", "h",
-        ))),
-        **dict(zip("अआइईउऊऋएऐओऔ", (
-            "a", "aa", "i", "ii", "u", "uu", "R^i", "e", "ai", "o", "au",
-        ))),
-        **dict(zip("ािीुूृेैोौ्", (
-            "aa", "i", "ii", "u", "uu", "R^i", "e", "ai", "o", "au", "",
-        ))),
+        **dict(
+            zip(
+                "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह",
+                (
+                    "k",
+                    "kh",
+                    "g",
+                    "gh",
+                    "N",
+                    "ch",
+                    "chh",
+                    "j",
+                    "jh",
+                    "ny",
+                    "T",
+                    "Th",
+                    "D",
+                    "Dh",
+                    "N",
+                    "t",
+                    "th",
+                    "d",
+                    "dh",
+                    "n",
+                    "p",
+                    "ph",
+                    "b",
+                    "bh",
+                    "m",
+                    "y",
+                    "r",
+                    "l",
+                    "v",
+                    "sh",
+                    "Sh",
+                    "s",
+                    "h",
+                ),
+            )
+        ),
+        **dict(
+            zip(
+                "अआइईउऊऋएऐओऔ",
+                (
+                    "a",
+                    "aa",
+                    "i",
+                    "ii",
+                    "u",
+                    "uu",
+                    "R^i",
+                    "e",
+                    "ai",
+                    "o",
+                    "au",
+                ),
+            )
+        ),
+        **dict(
+            zip(
+                "ािीुूृेैोौ्",
+                (
+                    "aa",
+                    "i",
+                    "ii",
+                    "u",
+                    "uu",
+                    "R^i",
+                    "e",
+                    "ai",
+                    "o",
+                    "au",
+                    "",
+                ),
+            )
+        ),
         "ं": "M",
         "ः": "H",
     },
     "telugu": {
-        **dict(zip("కఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహ", (
-            "k", "kh", "g", "gh", "N", "ch", "chh", "j", "jh", "ny",
-            "T", "Th", "D", "Dh", "N", "t", "th", "d", "dh", "n", "p",
-            "ph", "b", "bh", "m", "y", "r", "l", "v", "sh", "Sh", "s", "h",
-        ))),
-        **dict(zip("అఆఇఈఉఊఋఎఏఐఒఓఔ", (
-            "a", "aa", "i", "ii", "u", "uu", "R^i", "e", "E", "ai", "o", "O", "au",
-        ))),
-        **dict(zip("ాిీుూృెేైొోౌ్", (
-            "aa", "i", "ii", "u", "uu", "R^i", "e", "E", "ai", "o", "O", "au", "",
-        ))),
+        **dict(
+            zip(
+                "కఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహ",
+                (
+                    "k",
+                    "kh",
+                    "g",
+                    "gh",
+                    "N",
+                    "ch",
+                    "chh",
+                    "j",
+                    "jh",
+                    "ny",
+                    "T",
+                    "Th",
+                    "D",
+                    "Dh",
+                    "N",
+                    "t",
+                    "th",
+                    "d",
+                    "dh",
+                    "n",
+                    "p",
+                    "ph",
+                    "b",
+                    "bh",
+                    "m",
+                    "y",
+                    "r",
+                    "l",
+                    "v",
+                    "sh",
+                    "Sh",
+                    "s",
+                    "h",
+                ),
+            )
+        ),
+        **dict(
+            zip(
+                "అఆఇఈఉఊఋఎఏఐఒఓఔ",
+                (
+                    "a",
+                    "aa",
+                    "i",
+                    "ii",
+                    "u",
+                    "uu",
+                    "R^i",
+                    "e",
+                    "E",
+                    "ai",
+                    "o",
+                    "O",
+                    "au",
+                ),
+            )
+        ),
+        **dict(
+            zip(
+                "ాిీుూృెేైొోౌ్",
+                (
+                    "aa",
+                    "i",
+                    "ii",
+                    "u",
+                    "uu",
+                    "R^i",
+                    "e",
+                    "E",
+                    "ai",
+                    "o",
+                    "O",
+                    "au",
+                    "",
+                ),
+            )
+        ),
         "ం": "M",
         "ః": "H",
     },
@@ -110,7 +298,11 @@ def _transliterations(text: str) -> set[str]:
     for roman in romanizations:
         for target in SCRIPTS.values():
             if target is not None:
-                variants.add(sanscript.transliterate(roman, source if script is None else sanscript.ITRANS, target))
+                variants.add(
+                    sanscript.transliterate(
+                        roman, source if script is None else sanscript.ITRANS, target
+                    )
+                )
     return variants
 
 
@@ -127,7 +319,10 @@ def _basic_romanize(text: str, script: str) -> str:
             elif character in "्்":
                 if output and output[-1].endswith("a"):
                     output[-1] = output[-1][:-1]
-            elif character in "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहகஙசஜஞடணதநபமயரலவழளறனకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహ":
+            elif (
+                character
+                in "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहகஙசஜஞடணதநபமயரலவழளறனకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహ"
+            ):
                 output.append(f"{roman}a")
             else:
                 output.append(roman)
@@ -165,7 +360,11 @@ class MenuLexicon:
         self.aliases: list[tuple[str, tuple[str, ...], dict[str, Any], set[str]]] = []
         seen: set[tuple[str, str]] = set()
         for dish in menu:
-            source_aliases = [dish["name"], *dish.get("names", {}).values(), *dish.get("spellings", [])]
+            source_aliases = [
+                dish["name"],
+                *dish.get("names", {}).values(),
+                *dish.get("spellings", []),
+            ]
             aliases = list(dict.fromkeys(source_aliases))
             for alias in source_aliases:
                 aliases.extend(
@@ -224,15 +423,21 @@ class MenuLexicon:
                 default=0,
             )
             vector = self.alias_vectors[alias_index]
-            cosine_score = sum(
-                weight * vector.get(gram, 0) for gram, weight in query_vector.items()
-            ) * 100
+            cosine_score = (
+                sum(
+                    weight * vector.get(gram, 0)
+                    for gram, weight in query_vector.items()
+                )
+                * 100
+            )
             score = max(phonetic_score, cosine_score)
             prior = best_by_dish.get(dish["id"])
             if prior is None or score > prior[0]:
                 best_by_dish[dish["id"]] = (score, dish)
 
-        return sorted(best_by_dish.values(), key=lambda result: result[0], reverse=True)[:limit]
+        return sorted(
+            best_by_dish.values(), key=lambda result: result[0], reverse=True
+        )[:limit]
 
 
 def _ratio(left: str, right: str) -> float:
