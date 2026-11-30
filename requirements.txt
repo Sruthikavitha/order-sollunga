@@ -1,4 +1,6 @@
-fastapi
-uvicorn[standard]
-rapidfuzz
-pytest
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+rapidfuzz==3.14.1
+python-multipart==0.0.34
+httpx==0.28.1
+pytest==9.2.0

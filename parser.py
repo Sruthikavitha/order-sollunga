@@ -4,7 +4,8 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from rapidfuzz import fuzz
+from intent_model import classify_intent
+from lexicon import MenuLexicon
 
 MENU_PATH = Path(__file__).with_name("menu.json")
 with MENU_PATH.open(encoding="utf-8") as menu_file:
@@ -26,11 +27,11 @@ NUMBER_WORDS = {
     "couple": 2,
     "oru": 1,
     "ondru": 1,
+    "onnu": 1,
     "rendu": 2,
     "moonu": 3,
     "naalu": 4,
     "anju": 5,
-    "onnu": 1,
     "randu": 2,
     "munu": 3,
     "nalu": 4,
@@ -152,13 +153,19 @@ REJECT_WORDS = {
     "नहीं",
     "కాదు",
 }
-CONTROL_WORDS = CONFIRM_WORDS | REJECT_WORDS | {
-    "cancel",
-    "bill",
-    "venum",
-    "innoru",
-}
+CONTROL_WORDS = (
+    CONFIRM_WORDS
+    | REJECT_WORDS
+    | {
+        "cancel",
+        "bill",
+        "venum",
+        "innoru",
+    }
+)
 NUMBER_TOKEN_RE = re.compile(r"^\d+$")
+ACCEPT_THRESHOLD = 80
+SUGGEST_THRESHOLD = 70
 
 
 def _normalize_transcript(text: str) -> str:
@@ -199,29 +206,35 @@ def _menu_aliases() -> dict[int, list[tuple[str, dict[str, Any]]]]:
     return aliases
 
 
+LEXICON = MenuLexicon(MENU)
 ALIASES_BY_LENGTH = _menu_aliases()
-MAX_ALIAS_LENGTH = max(ALIASES_BY_LENGTH)
+MAX_ALIAS_LENGTH = LEXICON.max_alias_length
+
+
+def set_menu(menu: list[dict[str, Any]]) -> None:
+    global LEXICON, MAX_ALIAS_LENGTH, ALIASES_BY_LENGTH
+    MENU.clear()
+    MENU.extend(menu)
+    LEXICON = MenuLexicon(MENU)
+    ALIASES_BY_LENGTH = _menu_aliases()
+    MAX_ALIAS_LENGTH = LEXICON.max_alias_length
+
+
+def get_menu() -> list[dict[str, Any]]:
+    return json.loads(json.dumps(MENU, ensure_ascii=False))
 
 
 def _best_match(parts: tuple[str, ...]) -> tuple[int, dict[str, Any] | None]:
-    best_score = 0
-    best_dish = None
-    phrase = " ".join(parts)
-    for alias, dish in ALIASES_BY_LENGTH.get(len(parts), []):
-        score = fuzz.ratio(phrase, alias)
-        if score > best_score:
-            best_score = score
-            best_dish = dish
-    return best_score, best_dish
+    matches = LEXICON.search(" ".join(parts), limit=1)
+    if not matches:
+        return 0, None
+    score, dish = matches[0]
+    return round(score), dish
 
 
-def _intent(
-    tokens: list[str], modifier_spans: list[tuple[int, int, str]]
-) -> str:
+def _intent(tokens: list[str], modifier_spans: list[tuple[int, int, str]]) -> str:
     modifier_tokens = {
-        position
-        for start, end, _ in modifier_spans
-        for position in range(start, end)
+        position for start, end, _ in modifier_spans for position in range(start, end)
     }
     intent_tokens = [
         token for index, token in enumerate(tokens) if index not in modifier_tokens
@@ -230,12 +243,31 @@ def _intent(
         return "bill"
     if "cancel" in intent_tokens:
         return "cancel"
+    if any(token in {"add", "also"} for token in intent_tokens):
+        return "add"
     if intent_tokens and intent_tokens[0] == "innoru":
         return "add"
     if any(token in CONFIRM_WORDS for token in intent_tokens):
         return "confirm"
     if any(token in REJECT_WORDS for token in intent_tokens):
         return "reject"
+    if modifier_spans:
+        return "order"
+    explicit_action = {"remove", "cancel"}
+    if any(token in explicit_action for token in intent_tokens):
+        predicted_intent = classify_intent(" ".join(tokens))
+        if predicted_intent is not None and predicted_intent[1] >= 0.65:
+            return predicted_intent[0]
+    elif any(
+        token in NUMBER_WORDS or NUMBER_TOKEN_RE.fullmatch(token)
+        for token in intent_tokens
+    ):
+        return "order"
+    predicted_intent = classify_intent(" ".join(intent_tokens))
+    if predicted_intent is not None:
+        intent, confidence = predicted_intent
+        if confidence >= 0.65:
+            return intent
     return "order"
 
 
@@ -313,13 +345,13 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
             index += 1
             continue
         candidates = []
-        max_length = min(MAX_ALIAS_LENGTH, len(tokens) - index)
+        max_length = min(MAX_ALIAS_LENGTH + 1, len(tokens) - index)
         for length in range(1, max_length + 1):
             end = index + length
             if any(position in excluded for position in range(index, end)):
                 continue
             score, dish = _best_match(tuple(tokens[index:end]))
-            if score >= 50 and dish is not None:
+            if score >= SUGGEST_THRESHOLD and dish is not None:
                 candidates.append((score, length, dish))
         if not candidates:
             index += 1
@@ -336,13 +368,18 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
         )
         index += length
 
+    if intent == "add" and not any(
+        token in {"add", "also", "innoru"} for token in tokens
+    ):
+        intent = "order"
+
     used_tokens = set(excluded)
     for match in matches:
         used_tokens.update(range(match["start"], match["end"]))
 
     quantities_before = {}
     for match_index, match in enumerate(matches):
-        if match["score"] >= 80:
+        if match["score"] >= ACCEPT_THRESHOLD:
             quantity = _quantity_before(tokens, match["start"], used_tokens)
             if quantity is not None:
                 quantities_before[match_index] = quantity
@@ -351,10 +388,8 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
     items = []
     suggestions = []
     for match_index, match in enumerate(matches):
-        if match["score"] < 80:
-            suggestions.append(
-                {"heard": match["heard"], "dish": match["dish"]["name"]}
-            )
+        if match["score"] < ACCEPT_THRESHOLD:
+            suggestions.append({"heard": match["heard"], "dish": match["dish"]["name"]})
             continue
 
         quantity_and_position = quantities_before.get(match_index)
@@ -381,13 +416,16 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
             }
         )
 
-    accepted_matches = [match for match in matches if match["score"] >= 80]
+    accepted_matches = [
+        match for match in matches if match["score"] >= ACCEPT_THRESHOLD
+    ]
     for start, end, change in modifier_spans:
         if not items:
             continue
         if accepted_matches and start >= accepted_matches[-1]["end"]:
             targets = items
         else:
+
             def distance(match: dict[str, Any]) -> int:
                 if end <= match["start"]:
                     return match["start"] - end
@@ -405,11 +443,7 @@ def _parse_order(transcript: str) -> tuple[dict[str, Any], float]:
                 item["changes"].append(change)
 
     unknown_indices = set(range(len(tokens))) - used_tokens
-    ignored_words = (
-        set(FILLER_WORDS)
-        | set(NUMBER_WORDS)
-        | CONTROL_WORDS
-    )
+    ignored_words = set(FILLER_WORDS) | set(NUMBER_WORDS) | CONTROL_WORDS
     unknown_indices = {
         position
         for position in unknown_indices
@@ -453,7 +487,11 @@ def parse_order_with_alternatives(
     best_result, best_score = _parse_order(best_transcript)
     for candidate in candidates[1:]:
         result, score = _parse_order(candidate)
-        if (len(result["items"]), score) > (len(best_result["items"]), best_score):
+        if (
+            len(result["items"]),
+            score,
+            len(candidate),
+        ) > (len(best_result["items"]), best_score, len(best_transcript)):
             best_transcript = candidate
             best_result = result
             best_score = score

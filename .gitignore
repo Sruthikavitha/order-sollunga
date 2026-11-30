@@ -1,3 +1,47 @@
+# Environment files and secrets
 .env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
-/data/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.venv/
+venv/
+ENV/
+
+# Runtime data and generated datasets
+data/*.db
+data/*.db-*
+data/intent_synthetic.csv
+
+# Model downloads and caches (keep model/intent.joblib)
+.cache/
+huggingface/
+models/
+model/downloads/
+whisper_cache/
+
+# Recorded audio
+tests/audio/*
+!tests/audio/.gitkeep
+*.wav
+*.webm
+*.mp3
+*.m4a
+*.flac
+
+# IDE and OS files
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db

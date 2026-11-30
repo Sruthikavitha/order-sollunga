@@ -7,11 +7,7 @@ from parser import MENU, parse_order
 
 @pytest.mark.parametrize(
     ("language", "dish"),
-    [
-        (language, dish)
-        for dish in MENU
-        for language in ("tamil", "hindi", "telugu")
-    ],
+    [(language, dish) for dish in MENU for language in ("tamil", "hindi", "telugu")],
 )
 def test_each_menu_item_matches_its_native_names(language, dish):
     result = parse_order(dish["names"][language])
@@ -109,8 +105,7 @@ def test_native_sample_and_unicode_punctuation_normalization():
     result = parse_order(transcript)
 
     assert [
-        (item["dish_id"], item["quantity"], item["changes"])
-        for item in result["items"]
+        (item["dish_id"], item["quantity"], item["changes"]) for item in result["items"]
     ] == [
         ("parotta", 2, ["less spicy"]),
         ("dosai", 1, ["less spicy"]),

@@ -1,0 +1,5 @@
+-r requirements.txt
+faster-whisper
+scikit-learn==1.8.0
+indic-transliteration
+jellyfish

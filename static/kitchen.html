@@ -65,6 +65,58 @@
         gap: 14px;
       }
 
+      .menu-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+        align-items: end;
+        gap: 10px;
+        margin: 0 0 22px;
+        padding: 18px;
+        border: 1px solid #373b45;
+        border-radius: 14px;
+        background: #1b1e25;
+      }
+
+      .menu-form h2,
+      .menu-form p {
+        grid-column: 1 / -1;
+        margin: 0;
+      }
+
+      .menu-form h2 {
+        font-size: 1.3rem;
+      }
+
+      .menu-form label {
+        display: grid;
+        gap: 5px;
+        color: #c4c7cf;
+        font-size: 0.9rem;
+        font-weight: 650;
+      }
+
+      .menu-form input {
+        width: 100%;
+        min-height: 42px;
+        padding: 8px 10px;
+        border: 1px solid #555a66;
+        border-radius: 8px;
+        background: #111318;
+        color: #fff;
+        font: inherit;
+      }
+
+      .menu-form button {
+        min-height: 44px;
+        border: 1px solid #45bd7b;
+        border-radius: 9px;
+        background: #256c49;
+        color: #fff;
+        font: inherit;
+        font-weight: 750;
+        cursor: pointer;
+      }
+
       .alerts:empty {
         display: none;
       }
@@ -210,6 +262,7 @@
 
         body > header,
         .alerts,
+        .menu-form,
         .ticket-actions,
         .connection,
         .empty,
@@ -249,6 +302,17 @@
         Connecting
       </div>
     </header>
+    <form class="menu-form" id="menu-form">
+      <h2>Add dish</h2>
+      <label>Name <input name="name" required maxlength="100"></label>
+      <label>Price <input name="price" type="number" min="0" step="0.01" required></label>
+      <label>Category <input name="category" required maxlength="80"></label>
+      <label>Tamil name <input name="tamil"></label>
+      <label>Hindi name <input name="hindi"></label>
+      <label>Telugu name <input name="telugu"></label>
+      <button type="submit">Add to menu</button>
+      <p class="error" id="menu-message" role="status" hidden></p>
+    </form>
     <section class="alerts" id="alerts" aria-live="assertive" aria-label="Table requests"></section>
     <p class="error" id="error" role="alert" hidden></p>
     <main class="tickets" id="tickets" aria-live="polite"></main>
@@ -259,6 +323,8 @@
         const alertsElement = document.getElementById("alerts");
         const connectionElement = document.getElementById("connection");
         const errorElement = document.getElementById("error");
+        const menuForm = document.getElementById("menu-form");
+        const menuMessage = document.getElementById("menu-message");
         const tickets = new Map();
         const completedTicketIds = new Set();
         let socket = null;
@@ -376,6 +442,10 @@
             renderTickets();
           } else if (message.type === "bill" || message.type === "waiter") {
             addAlert(message.type, message.table);
+          } else if (message.type === "menu_updated") {
+            menuMessage.className = "";
+            menuMessage.textContent = `${message.dish.name} was added to the menu.`;
+            menuMessage.hidden = false;
           }
         }
 
@@ -408,6 +478,41 @@
             showError(error instanceof Error ? error.message : "Ticket could not be completed.");
           }
         }
+
+        menuForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          menuMessage.hidden = true;
+          const form = new FormData(menuForm);
+          const names = Object.fromEntries(
+            ["tamil", "hindi", "telugu"]
+              .map((language) => [language, String(form.get(language) || "").trim()])
+              .filter(([, value]) => value),
+          );
+          try {
+            const response = await fetch("/api/menu", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: String(form.get("name")).trim(),
+                price: Number(form.get("price")),
+                category: String(form.get("category")).trim(),
+                names,
+              }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+              throw new Error(result.detail || `Dish could not be added (${response.status}).`);
+            }
+            menuForm.reset();
+            menuMessage.className = "";
+            menuMessage.textContent = `${result.name} added to the menu.`;
+            menuMessage.hidden = false;
+          } catch (error) {
+            menuMessage.className = "error";
+            menuMessage.textContent = error instanceof Error ? error.message : "Dish could not be added.";
+            menuMessage.hidden = false;
+          }
+        });
 
         function connectSocket() {
           if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {

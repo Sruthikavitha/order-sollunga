@@ -53,9 +53,10 @@ def test_create_order_persists_items_and_lists_newest_first(client):
 
 
 def test_order_bill_waiter_and_done_events_are_broadcast(client):
-    with client.websocket_connect("/ws") as first, client.websocket_connect(
-        "/ws"
-    ) as second:
+    with (
+        client.websocket_connect("/ws") as first,
+        client.websocket_connect("/ws") as second,
+    ):
         created = client.post(
             "/api/orders",
             json=order_payload(7, "2026-11-30T00:00:00Z"),
@@ -109,6 +110,13 @@ def test_order_endpoints_validate_and_report_missing_ids(client):
 def test_table_actions_require_a_table_number(client):
     assert client.post("/api/bill", json={}).status_code == 422
     assert client.post("/api/waiter", json={"table": 0}).status_code == 422
+
+
+def test_table_actions_reject_unexpected_body_fields(client):
+    response = client.post("/api/bill", json={"table": 7, "unexpected": True})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
 
 
 def test_kitchen_route_serves_kitchen_screen(client):
